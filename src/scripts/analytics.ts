@@ -109,6 +109,7 @@ export async function loadStats() {
       bars.push({ day, views: byDay.get(day)?.views ?? 0 });
     }
     const max = Math.max(1, ...bars.map((b) => b.views));
+    $("st-trend")!.hidden = !bars.some((b) => b.views > 0); // nothing to chart: leave the section out
     const spark = $("st-spark")!;
     spark.replaceChildren(...bars.map((b) => {
       const el = document.createElement("i");
@@ -131,7 +132,7 @@ export async function loadStats() {
       li.title = label; // on phones only the flag and count show
       return li;
     }));
-    if (!top.length) list.innerHTML = "<li class='dim'>not enough visitors yet</li>";
+    $("st-top")!.hidden = !top.length; // no country data: leave the whole section out
   } catch {
     if (status) status.textContent = "Couldn't load the stats right now.";
   }
