@@ -401,6 +401,54 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     if (e.key === "ArrowRight") go(true);
     if (e.key === "ArrowLeft" || e.key === "Escape") go(false);
   });
+
+  // Wheel / trackpad: accumulate deltas along the dominant axis and slide once a threshold is crossed,
+  // so a stray flick doesn't move anything. Then ignore wheel input until the slide has finished and
+  // the gesture (including trackpad inertia) has gone quiet.
+  const WHEEL_THRESHOLD = 300; // accumulated delta: ~3 notches of a mouse wheel (100 each)
+  const WHEEL_RESET_MS = 500; // pause that clears the accumulator (long enough to click notch by notch)
+  const WHEEL_QUIET_MS = 160; // pause that counts as inertia having ended after a slide
+  const SLIDE_MS = 900; // matches the transition duration
+  let wheelX = 0, wheelY = 0, wheelLast = 0, wheelLockedUntil = 0, wheelLocked = false;
+  addEventListener("wheel", (e) => {
+    if (e.ctrlKey) return; // pinch-zoom
+    const now = performance.now();
+    const scale = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1;
+    let dx = e.deltaX * scale, dy = e.deltaY * scale;
+    // Shift+wheel means horizontal (most platforms leave it in deltaY)
+    if (e.shiftKey && dx === 0) { dx = dy; dy = 0; }
+    // Locked until the slide is done AND the wheel has paused, so trackpad inertia can't trigger a second slide
+    if (wheelLocked) {
+      const quiet = now - wheelLast > WHEEL_QUIET_MS;
+      wheelLast = now;
+      if (now < wheelLockedUntil || !quiet) return;
+      wheelLocked = false;
+    }
+    if (now - wheelLast > WHEEL_RESET_MS) wheelX = wheelY = 0;
+    wheelLast = now;
+    wheelX += dx; wheelY += dy;
+
+    const horizontal = Math.abs(wheelX) > Math.abs(wheelY);
+    const delta = horizontal ? wheelX : wheelY;
+    if (Math.abs(delta) < WHEEL_THRESHOLD) return;
+
+    const onStats = deck.classList.contains("show-stats");
+    const onProjects = trackEl.classList.contains("show-projects");
+    let moved = false;
+    if (onStats) {
+      // Only the up gesture leaves; down/sideways just scroll the stats
+      if (!horizontal && delta < 0 && statsScreen.scrollTop === 0) { showStats(false); moved = true; }
+    } else if (horizontal) {
+      if (delta > 0 && !onProjects) { go(true); moved = true; }
+      else if (delta < 0 && onProjects) { go(false); moved = true; }
+    } else if (delta > 0 && !onProjects) {
+      // Down from the intro reveals stats; on the projects side vertical wheel scrolls the list instead
+      showStats(true); moved = true;
+    }
+    wheelX = wheelY = 0;
+    if (moved) { wheelLocked = true; wheelLockedUntil = now + SLIDE_MS; }
+  }, { passive: true });
+
   if (location.hash === "#projects") {
     // Reloaded on the projects side (the inline head script already positioned the track).
     next.classList.add("ready");
