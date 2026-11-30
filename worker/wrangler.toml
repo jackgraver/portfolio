@@ -1,0 +1,18 @@
+name = "jackgraver-stats"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Origins allowed to call the Worker. For local dev, add http://localhost:4321 in .dev.vars instead.
+ALLOWED_ORIGINS = "https://jackgraver.ca,https://www.jackgraver.ca"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jackgraver-stats"
+database_id = "b0c7fbd1-eb5c-48fd-9886-96a73e9fdda4"
+
+[triggers]
+crons = ["5 0 * * *"]
+
+# Optional, once jackgraver.ca's DNS is on Cloudflare: serve it from your own subdomain.
+# routes = [{ pattern = "stats.jackgraver.ca", custom_domain = true }]

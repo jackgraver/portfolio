@@ -1,0 +1,43 @@
+---
+// Footer notice for the analytics (src/scripts/analytics.ts). Pinned to the bottom-left of the main
+// screen, over both panels. Hidden by the script when analytics isn't configured.
+---
+
+<footer class="notice" id="notice">
+  <svg class="i" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.2"></circle>
+    <circle cx="8" cy="4.9" r="0.95" fill="currentColor"></circle>
+    <path d="M8 7.4v4.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"></path>
+  </svg>
+  <span class="msg">
+    <span class="long">Anonymous analytics: page counts and country only. No cookies, no personal data.</span>
+    <span class="short">Anonymous stats, no cookies.</span>
+    <span class="acts"><button type="button" id="opt-out">[Opt out]</button> · <button type="button" id="see-stats">[See stats]</button></span>
+  </span>
+</footer>
+
+<style>
+  .notice {
+    position: absolute; left: 0; bottom: 0; z-index: 4;
+    display: flex; gap: 7px; align-items: center; white-space: nowrap;
+    padding: 22px 28px 9px 12px;
+    font-size: 10.5px; line-height: 1.5; color: var(--mute);
+    /* fade the list out underneath instead of a hard edge while the projects panel scrolls */
+    background: radial-gradient(ellipse at 0 100%, var(--bg) 55%, transparent 100%);
+    pointer-events: none;
+  }
+  .notice[hidden] { display: none; }
+  .i { flex: none; }
+  .short { display: none; }
+  .acts { margin-left: 0.5em; }
+  button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; transition: color 0.2s; }
+  button:hover:not(:disabled), button:focus-visible { color: var(--accent); outline: none; }
+  button:disabled { cursor: default; color: var(--mute); }
+  /* opted out: the check is green */
+  #opt-out[aria-pressed="true"] { color: var(--ok); }
+  @media (max-width: 720px) {
+    .notice { font-size: 9px; padding-right: 20px; }
+    .long { display: none; }
+    .short { display: inline; }
+  }
+</style>

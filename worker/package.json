@@ -1,0 +1,12 @@
+{
+  "name": "jackgraver-stats-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute jackgraver-stats --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute jackgraver-stats --remote --file=schema.sql"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}

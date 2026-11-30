@@ -6,6 +6,11 @@ import ThemeToggle from "../components/ThemeToggle.astro";
 import { projects } from "../data/projects";
 import GithubCard from "../components/GithubCard.astro";
 import ProjectPreview from "../components/ProjectPreview.astro";
+import AnalyticsNotice from "../components/AnalyticsNotice.astro";
+import StatsPanel from "../components/StatsPanel.astro";
+
+// Analytics event name for a project, e.g. "And-Tree model" -> "and-tree-model" (see src/scripts/analytics.ts)
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // Role block under the company line (decoded in on click). Dates: intern from May 2025, full-time from Jan 2026.
 // The stack sketch is plain text: keep the ┬ and └ in the same column.
@@ -106,6 +111,10 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     </script>
   </head>
   <body>
+    <div class="stage">
+    <div class="deck" id="deck">
+    <!-- Screen 1: the two sliding panels + footer notice. "See stats" slides the deck up to reveal screen 2. -->
+    <div class="screen" id="main">
     <div class="track" id="track">
       <!-- Panel 1: landing -->
       <section class="panel" id="home" aria-label="Intro">
@@ -122,20 +131,21 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
               Engineer at{" "}<a
                 class="co ext"
                 href="https://www.datavisor.com/"
+                data-track="click:datavisor"
                 data-name="DataVisor"
                 data-stack="datavisor.com"
                 data-image="/previews/datavisor.jpg"
                 ><span class="t">DataVisor</span><span class="arr" aria-hidden="true">↗</span></a
-              ><button class="role-toggle" id="role-toggle" type="button" aria-expanded="false" aria-controls="role">since 2025</button>
+              ><button class="role-toggle" id="role-toggle" type="button" data-track="open:role" aria-expanded="false" aria-controls="role">since 2025</button>
             </p>
             <!-- Floats to the right of the line (over the page, no layout change); opens from "since 2025", lines decode in (src/scripts/role.ts) -->
             <div class="role" id="role" data-lines={JSON.stringify(ROLE)}><div class="role-out" id="role-out"></div></div>
           </div>
           <nav class="links">
-            <a href="https://github.com/JackGraver" data-gh>GitHub</a>
-            <a class="ext" href="https://linkedin.com/in/jack-graver/"><span class="t">LinkedIn</span><span class="arr" aria-hidden="true">↗</span></a>
-            <a class="ext" href="/resume.pdf" target="_blank" rel="noopener"><span class="t">Resume</span><span class="arr" aria-hidden="true">↗</span></a>
-            <button id="copy-email" type="button">
+            <a href="https://github.com/JackGraver" data-gh data-track="click:github">GitHub</a>
+            <a class="ext" href="https://linkedin.com/in/jack-graver/" data-track="click:linkedin"><span class="t">LinkedIn</span><span class="arr" aria-hidden="true">↗</span></a>
+            <a class="ext" href="/resume.pdf" target="_blank" rel="noopener" data-track="click:resume"><span class="t">Resume</span><span class="arr" aria-hidden="true">↗</span></a>
+            <button id="copy-email" type="button" data-track="click:email">
               Email <span class="tip">Copy to clipboard</span>
             </button>
           </nav>
@@ -161,6 +171,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
                   class="row"
                   href={p.href}
                   data-i={i}
+                  data-track={`click:project-${slug(p.name)}`}
                   data-name={p.name}
                   data-short={p.short}
                   data-stack={p.stack.join(" · ")}
@@ -177,6 +188,17 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
         </div>
       </section>
     </div>
+    <AnalyticsNotice />
+    </div>
+
+    <!-- Screen 2: stats -->
+    <section class="screen scroll" id="stats" aria-label="Stats" inert>
+      <button class="stats-back" id="stats-back" type="button" aria-label="Back to the site">↑ Back</button>
+      <ThemeToggle />
+      <StatsPanel />
+    </section>
+    </div>
+    </div>
 
     <!-- Hover cards (see src/scripts/hover-cards.ts) -->
     <GithubCard />
@@ -191,6 +213,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     --mute: #80775f;
     --line: #dcd3bb;
     --accent: #b85c1e;
+    --ok: #2f8a4b;
     --card: #fffcf0;
     --ph1: #e9e0c8;
     --ph2: #e1d8be;
@@ -212,6 +235,15 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   }
   a { color: inherit; }
 
+  /* Vertical deck: the main screen above, the stats screen below. "See stats" slides it up. */
+  .stage { height: 100dvh; overflow: clip; }
+  .deck { height: 200dvh; transition: transform 0.9s cubic-bezier(0.77, 0, 0.18, 1); will-change: transform; }
+  .deck.show-stats { transform: translateY(-100dvh); }
+  .screen { position: relative; height: 100dvh; }
+  #main { overflow: clip; } /* the sphere art spills past the bottom edge; keep it out of the stats screen */
+  .screen.scroll { overflow-y: auto; overscroll-behavior: contain; }
+  .stats-back { position: absolute; top: 18px; left: clamp(16px, 4vw, 56px); z-index: 2; font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); background: none; border: 0; padding: 0.6rem 0.4rem; cursor: pointer; transition: color 0.2s; }
+  .stats-back:hover, .stats-back:focus-visible { color: var(--accent); outline: none; }
   .track { display: flex; width: 200vw; height: 100dvh; transition: transform 0.9s cubic-bezier(0.77, 0, 0.18, 1); will-change: transform; }
   .track.show-projects, .start-projects .track { transform: translateX(-100vw); }
   .start-projects .track { transition: none; }
@@ -301,7 +333,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   [data-theme="dark"] {
     color-scheme: dark;
     --sphere-a: 17%;
-    --bg: #231f1d; --ink: #f1ead8; --mute: #9a8e82; /* ink = Oat, the light theme's background */ --line: #3b342f; --accent: #d9825b;
+    --bg: #231f1d; --ink: #f1ead8; --mute: #9a8e82; /* ink = Oat, the light theme's background */ --line: #3b342f; --accent: #d9825b; --ok: #5bc784;
     --card: #2c2724; --ph1: #322c28; --ph2: #2b2623; --shadow: rgba(0, 0, 0, 0.6);
   }
 
@@ -320,30 +352,51 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     .role.open { translate: 0 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .track { transition: none; }
+    .track, .deck { transition: none; }
   }
 </style>
 
 <script>
-  const track = document.getElementById("track")!;
+  import { track, loadStats } from "../scripts/analytics";
+
+  const trackEl = document.getElementById("track")!;
   const next = document.getElementById("next")!;
   const back = document.getElementById("back")!;
   const home = document.getElementById("home")!;
   const projectsPanel = document.getElementById("projects-panel")!;
+  const deck = document.getElementById("deck")!;
+  const mainScreen = document.getElementById("main")!;
+  const statsScreen = document.getElementById("stats")!;
 
   setTimeout(() => next.classList.add("ready"), 1800);
 
   function go(showProjects: boolean, focus = true) {
     back.classList.toggle("ready", showProjects);
-    track.classList.toggle("show-projects", showProjects);
+    trackEl.classList.toggle("show-projects", showProjects);
     projectsPanel.toggleAttribute("inert", !showProjects);
     home.toggleAttribute("inert", showProjects);
     if (focus) (showProjects ? back : next).focus({ preventScroll: true });
     history.replaceState(null, "", showProjects ? "#projects" : "#");
+    if (showProjects && focus) track("panel:projects"); // a real navigation, not a reload landing on #projects
   }
+
+  // Stats screen: slides up from below the main screen (the footer's "See stats"), back with the button or Escape / up arrow.
+  function showStats(on: boolean) {
+    deck.classList.toggle("show-stats", on);
+    statsScreen.toggleAttribute("inert", !on);
+    mainScreen.toggleAttribute("inert", on);
+    if (on) { track("panel:stats"); loadStats(); statsScreen.scrollTop = 0; }
+    (on ? document.getElementById("stats-back")! : document.getElementById("see-stats")!).focus({ preventScroll: true });
+  }
+  document.getElementById("see-stats")?.addEventListener("click", () => showStats(true));
+  document.getElementById("stats-back")!.addEventListener("click", () => showStats(false));
   next.addEventListener("click", () => go(true));
   back.addEventListener("click", () => go(false));
   addEventListener("keydown", (e) => {
+    if (deck.classList.contains("show-stats")) {
+      if (e.key === "Escape" || e.key === "ArrowUp" && statsScreen.scrollTop === 0) showStats(false);
+      return;
+    }
     if (e.key === "ArrowRight") go(true);
     if (e.key === "ArrowLeft" || e.key === "Escape") go(false);
   });
