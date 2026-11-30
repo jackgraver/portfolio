@@ -242,8 +242,9 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   .screen { position: relative; height: 100dvh; }
   #main { overflow: clip; } /* the sphere art spills past the bottom edge; keep it out of the stats screen */
   .screen.scroll { overflow-y: auto; overscroll-behavior: contain; }
-  .stats-back { position: absolute; top: 18px; left: clamp(16px, 4vw, 56px); z-index: 2; font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); background: none; border: 0; padding: 0.6rem 0.4rem; cursor: pointer; transition: color 0.2s; }
-  .stats-back:hover, .stats-back:focus-visible { color: var(--accent); outline: none; }
+  /* Top-left corner, mirroring the theme toggle (top-right): same 4px inset and 50px-tall hit area */
+  .stats-back { position: absolute; top: 4px; left: 4px; z-index: 2; display: flex; align-items: center; height: 50px; padding: 0 14px; font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); background: none; border: 0; cursor: pointer; transition: color 0.2s; }
+  .stats-back:hover, .stats-back:focus-visible { color: var(--ink); outline: none; }
   .track { display: flex; width: 200vw; height: 100dvh; transition: transform 0.9s cubic-bezier(0.77, 0, 0.18, 1); will-change: transform; }
   .track.show-projects, .start-projects .track { transform: translateX(-100vw); }
   .start-projects .track { transition: none; }

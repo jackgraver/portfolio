@@ -17,8 +17,11 @@ const SOURCE = "https://github.com/jackgraver/portfolio/blob/main/worker/index.j
   <p class="label">Last 30 days</p>
   <div class="spark" id="st-spark" aria-label="Page views per day, last 30 days"></div>
 
-  <p class="label">Top countries</p>
-  <ul id="st-countries"></ul>
+  <!-- Shown by analytics.ts only when there is country data to list -->
+  <div id="st-top" hidden>
+    <p class="label">Top countries</p>
+    <ul id="st-countries"></ul>
+  </div>
 
   <div class="cols">
     <div>
