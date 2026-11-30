@@ -8,6 +8,7 @@
 // tap on the link or the card follows it, and tapping anywhere else closes it.
 
 import { decode, type Line } from "./decode";
+import { track as count } from "./analytics";
 
 const isTouch = () => matchMedia("(hover: none)").matches;
 
@@ -100,6 +101,8 @@ document.querySelectorAll<HTMLElement>("[data-image]").forEach((el) => {
 
 function fillProject(row: HTMLAnchorElement) {
   const d = row.dataset;
+  // Count that this project's preview was opened: its data-track is "click:project-x", the hover event is "hover:project-x".
+  if (d.track) count(d.track.replace(/^click:/, "hover:"));
   pv.setAttribute("href", row.href);
   pvName.textContent = d.name!;
   pvStack.textContent = d.stack ?? "";
@@ -126,7 +129,7 @@ let resetGh = () => {};
 let readLang = (_el: HTMLElement) => {};
 if (ghEl) {
   const ghLink = document.querySelector<HTMLElement>("[data-gh]");
-  if (ghLink) bindTrigger(ghLink, follower(ghEl));
+  if (ghLink) bindTrigger(ghLink, follower(ghEl), () => count("hover:github-graph"));
 
   const heat = ghEl.querySelector<HTMLElement>(".heat")!;
   const read = ghEl.querySelector<HTMLElement>("#gh-read")!;
@@ -217,7 +220,7 @@ function arm(link: HTMLAnchorElement) {
   const el = isGh ? ghEl : pv;
   if (!el) return false;
   if (!isGh) fillProject(link);
-  else resetGh();
+  else { resetGh(); count("hover:github-graph"); }
   const scale = Math.min(1, (innerWidth - 24) / el.offsetWidth);
   const w = el.offsetWidth * scale;
   const h = el.offsetHeight * scale;

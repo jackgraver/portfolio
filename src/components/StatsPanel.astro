@@ -1,0 +1,105 @@
+---
+// The stats screen, revealed below the main screen by "[See stats]" in the footer. It is sized to fit
+// the viewport (no scrolling on normal screens). Filled in by loadStats() in src/scripts/analytics.ts
+// from the Worker's public /stats endpoint.
+const SOURCE = "https://github.com/jackgraver/jackgraver.github.io/blob/main/worker/index.js";
+---
+
+<div class="stats-in">
+  <p class="label">Stats</p>
+  <p class="dim" id="stats-status" role="status">Loading…</p>
+  <div class="figs">
+    <div><b id="st-views">-</b><span>page views</span></div>
+    <div><b id="st-visitors">-</b><span>visitors (once per day)</span></div>
+    <div><b id="st-since">-</b><span>counting since</span></div>
+  </div>
+
+  <p class="label">Last 30 days</p>
+  <div class="spark" id="st-spark" aria-label="Page views per day, last 30 days"></div>
+
+  <p class="label">Top countries</p>
+  <ul id="st-countries"></ul>
+
+  <div class="cols">
+    <div>
+      <p class="label">What's collected</p>
+      <ul class="plain">
+        <li>Page views and visitors, as daily totals.</li>
+        <li>Your country (a two-letter code from Cloudflare), as a daily total.</li>
+        <li>How many people opened a card, link or section, as daily totals. Never who.</li>
+        <li>The site that linked you here (hostname only), kept private.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="label">What isn't</p>
+      <ul class="plain">
+        <li>No cookies. No IP address, browser or device details are stored.</li>
+        <li>To count you once a day, a one-way hash of your connection is held until midnight (UTC), then deleted. It can't be linked across days.</li>
+        <li>Countries with fewer than 3 visitors are shown as "other".</li>
+      </ul>
+    </div>
+  </div>
+  <p class="fine">Opt out any time with the footer button; Do Not Track is honoured too. The whole backend is one file: <a href={SOURCE} target="_blank" rel="noopener">worker/index.js</a>.</p>
+</div>
+
+<style>
+  /* Centered in the screen, with just enough top/bottom room for the Back button and theme toggle */
+  .stats-in { max-width: 1000px; min-height: 100dvh; margin: 0 auto; padding: 64px clamp(24px, 6vw, 80px) 48px; display: flex; flex-direction: column; justify-content: center; }
+  .stats-in :global(.label) { margin-bottom: 0.8rem; }
+  .dim { color: var(--mute); margin: 0 0 1rem; }
+  .dim[hidden] { display: none; }
+
+  /* One column, top to bottom: figures, chart, countries, collected / not collected, source link */
+  .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: clamp(1rem, 3vh, 2rem); }
+  .figs div { display: flex; flex-direction: column; gap: 0.3rem; }
+  .figs b { font: 400 clamp(2rem, 5vw, 3.4rem) / 1 var(--serif); }
+  .figs span { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+  .spark { display: flex; align-items: flex-end; gap: 3px; height: clamp(40px, 9vh, 80px); border-bottom: 1px solid var(--line); margin-bottom: clamp(1rem, 3vh, 2rem); }
+  .spark :global(i) { flex: 1; height: max(2px, calc(var(--h) * 100%)); background: var(--ink); opacity: 0.8; transition: opacity 0.2s, background 0.2s; }
+  .spark :global(i:hover) { background: var(--accent); opacity: 1; }
+
+  ul { margin: 0; padding: 0; list-style: none; }
+  /* The top countries in one row: flag name count | flag name count | ... */
+  #st-countries { display: flex; flex-wrap: wrap; gap: 0.5rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: clamp(0.4rem, 1.4vh, 0.8rem) 0; margin-bottom: clamp(1rem, 3vh, 2rem); }
+  #st-countries :global(li) { display: flex; gap: 0.6rem; align-items: baseline; padding: 0 1.4rem; border-left: 1px solid var(--line); }
+  #st-countries :global(li:first-child) { padding-left: 0; border-left: 0; }
+  #st-countries :global(.ct), #st-countries :global(.dim) { color: var(--mute); }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .plain { border-top: 0; }
+  .plain li { color: var(--mute); font-size: 12px; line-height: 1.55; padding-left: 1.2em; text-indent: -1.2em; margin-bottom: 0.45rem; }
+  .plain li::before { content: "– "; }
+  .fine { color: var(--mute); font-size: 12px; line-height: 1.6; margin: 0.8rem 0 0; }
+  .fine a { color: var(--ink); }
+  .fine a:hover { color: var(--accent); }
+
+  @media (max-width: 720px) {
+    .stats-in { padding-top: 60px; padding-bottom: 28px; }
+    .cols { grid-template-columns: 1fr; gap: 1rem; }
+    .figs b { font-size: 1.9rem; }
+    .figs span { font-size: 9px; }
+    .spark { height: 44px; }
+    #st-countries :global(li) { padding: 0 0.8rem; }
+    #st-countries :global(.nm) { display: none; } /* flag + count keep it to one row */
+    .plain li { font-size: 10.5px; line-height: 1.45; margin-bottom: 0.3rem; }
+    .fine { font-size: 10.5px; margin-top: 0.4rem; }
+  }
+  /* Short windows: a little tighter */
+  @media (max-height: 640px) {
+    .stats-in { padding-top: 52px; padding-bottom: 20px; }
+    .figs b { font-size: 2.2rem; }
+    .fine { margin-top: 0.4rem; }
+  }
+  /* Short phones: tighten further so it still fits without scrolling */
+  @media (max-width: 720px) and (max-height: 700px) {
+    .stats-in { padding-top: 50px; padding-bottom: 16px; }
+    .stats-in :global(.label) { margin-bottom: 0.4rem; font-size: 10px; }
+    .figs { margin-bottom: 0.7rem; }
+    .figs b { font-size: 1.6rem; }
+    .spark { height: 30px; margin-bottom: 0.7rem; }
+    #st-countries { margin-bottom: 0.7rem; }
+    .cols { gap: 0.6rem; }
+    .plain li { font-size: 10px; margin-bottom: 0.2rem; }
+    .fine { font-size: 10px; margin-top: 0.2rem; }
+  }
+</style>
