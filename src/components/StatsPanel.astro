@@ -6,7 +6,7 @@ const SOURCE = "https://github.com/jackgraver/portfolio/blob/main/worker/index.j
 ---
 
 <div class="stats-in">
-  <p class="label">Stats</p>
+  <p class="label">Stats <span class="joke">(guess im not famous haha)</span></p>
   <p class="dim" id="stats-status" role="status">Loading…</p>
   <div class="figs">
     <div><b id="st-views">-</b><span>page views</span></div>
@@ -16,7 +16,7 @@ const SOURCE = "https://github.com/jackgraver/portfolio/blob/main/worker/index.j
 
   <!-- Shown by analytics.ts only when there are views to chart -->
   <div id="st-trend" hidden>
-    <p class="label">Last 30 days</p>
+    <p class="label" id="st-trend-label">Last 30 days</p>
     <div class="spark" id="st-spark" aria-label="Page views per day, last 30 days"></div>
   </div>
 
@@ -52,6 +52,7 @@ const SOURCE = "https://github.com/jackgraver/portfolio/blob/main/worker/index.j
   /* Centered in the screen, with just enough top/bottom room for the Back button and theme toggle */
   .stats-in { max-width: 1000px; min-height: 100dvh; margin: 0 auto; padding: 64px clamp(24px, 6vw, 80px) 48px; display: flex; flex-direction: column; justify-content: center; }
   .stats-in :global(.label) { margin-bottom: 0.8rem; }
+  .joke { margin-left: 0.8em; text-transform: none; letter-spacing: 0; font-style: italic; color: var(--mute); }
   .dim { color: var(--mute); margin: 0 0 1rem; }
   .dim[hidden] { display: none; }
 

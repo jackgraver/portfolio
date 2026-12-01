@@ -61,7 +61,7 @@ if (notice && optBtn) {
   if (!ENDPOINT) notice.hidden = true;
   const paint = () => {
     const off = optedOut();
-    optBtn.textContent = off ? "[✓]" : "[Opt out]";
+    optBtn.textContent = off ? "[✓]" : "[Opt out future visits]";
     optBtn.setAttribute("aria-pressed", String(off));
     optBtn.title = browserSaysNo() ? "Your browser's Do Not Track setting is already respected" : off ? "Opted out. Click to opt back in" : "Stop counting my visits";
     (optBtn as HTMLButtonElement).disabled = browserSaysNo();
@@ -111,12 +111,17 @@ export async function loadStats() {
     const max = Math.max(1, ...bars.map((b) => b.views));
     $("st-trend")!.hidden = !bars.some((b) => b.views > 0); // nothing to chart: leave the section out
     const spark = $("st-spark")!;
+    const trendLabel = $("st-trend-label")!;
+    const trendDefault = "Last 30 days";
     spark.replaceChildren(...bars.map((b) => {
       const el = document.createElement("i");
       el.style.setProperty("--h", String(b.views / max));
-      el.title = `${b.day}: ${b.views} view${b.views === 1 ? "" : "s"}`;
+      // Instant hover: the "Last 30 days" label becomes this bar's date (the native title tooltip is too slow)
+      const when = new Date(`${b.day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+      el.addEventListener("pointerenter", () => { trendLabel.textContent = `${when} · ${b.views} view${b.views === 1 ? "" : "s"}`; });
       return el;
     }));
+    spark.onpointerleave = () => { trendLabel.textContent = trendDefault; };
 
     // Top three countries (the named ones: not "other" or unknown), as a short vertical list.
     const names = new Intl.DisplayNames(["en"], { type: "region" });
