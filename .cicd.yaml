@@ -1,0 +1,12 @@
+# portfolio: checks only. The site deploys through GitHub Pages (.github/workflows/deploy.yml)
+# on every push to main, and the stats Worker deploys with `npm run deploy` in worker/
+# (wrangler). j-cicd's deploy stage only ships images or files through its agent, so it
+# has no deploy: here; these steps gate `j-cicd merge` and `j-cicd check`.
+name: portfolio
+branch: main
+steps:
+  - name: site-build
+    run: npm ci --no-audit --no-fund && npm run build
+  - name: worker-bundle
+    dir: worker
+    run: npm ci --no-audit --no-fund && npx wrangler deploy --dry-run --outdir dist
