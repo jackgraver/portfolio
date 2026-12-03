@@ -19,7 +19,7 @@
 //
 // Config: wrangler.toml (ALLOWED_ORIGINS, D1 binding, cron) and two secrets, SALT_SECRET and STATS_TOKEN.
 
-const MIN_COUNTRY = 3; // public stats: a country needs this many visitors before it is named
+const MIN_COUNTRY = 1; // public stats: a country needs this many visitors before it is named (1 = name every country)
 const MAX_HITS_PER_DAY = 300; // per visitor; anything past this is ignored (rate limit)
 const BOT = /bot|crawl|spider|slurp|headless|curl|wget|python|node-fetch|axios|preview|monitor|lighthouse/i;
 const EVENT = /^[a-z]{2,12}:[a-z0-9-]{1,32}$/; // e.g. click:resume, hover:project-cs2c
