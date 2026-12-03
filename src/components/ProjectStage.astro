@@ -1,0 +1,44 @@
+---
+// The stage beside the project list: the repo link, the scene, and the project's GitHub description.
+// Hidden until a row is hovered or focused (desktop), or tapped (narrow screens / touch).
+// src/scripts/projects.ts fills it from the selected row's data-* attributes and mounts its scene.
+// Scenes are drawn at a fixed logical size (SCENE_W x SCENE_H in src/scenes/types.ts) and scaled to fit.
+---
+
+<aside class="pstage" id="stage" aria-label="Project preview">
+  <div class="st-bar">
+    <a class="st-repo" id="st-repo" href="#"></a>
+    <span class="st-stack" id="st-stack"></span>
+  </div>
+  <div class="st-view" id="st-view" aria-hidden="true"><div class="st-scene" id="st-scene"></div></div>
+  <p class="st-desc" id="st-desc"></p>
+</aside>
+
+<style is:global>
+  .pstage { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 24px 60px -36px var(--shadow); overflow: hidden; }
+  /* Spawns in while a row is hovered */
+  .pstage { opacity: 0; visibility: hidden; scale: 0.97; transform-origin: 0 30%; transition: opacity 0.18s ease, scale 0.22s ease, visibility 0s 0.22s; }
+  .pstage.on { opacity: 1; visibility: visible; scale: 1; transition: opacity 0.18s ease, scale 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2), visibility 0s; }
+  @media (prefers-reduced-motion: reduce) { .pstage, .pstage.on { scale: 1; } }
+  /* Closing the instant a scene hands the page back (see host.finish in src/scripts/projects.ts) */
+  .pstage.snap { transition: none; }
+  /* A scene is moving the whole page: the page underneath the pointer mustn't react */
+  .scene-lock body { pointer-events: none; }
+  .st-bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--mute); }
+  .st-repo { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); transition: border-color 0.2s, color 0.2s; }
+  .st-repo::after { content: " ↗"; color: var(--mute); }
+  .st-repo:hover, .st-repo:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+  .st-stack { margin-left: auto; }
+  /* Scenes are laid out at 480 x 320 and scaled to the stage's width (--k, set by the script) */
+  .st-view { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--bg); }
+  .st-scene { position: absolute; left: 0; top: 0; width: 480px; height: 320px; transform: scale(var(--k, 1)); transform-origin: 0 0; }
+  .st-desc { margin: 0; padding: 12px 14px 14px; font-size: 12px; line-height: 1.55; color: var(--mute); border-top: 1px solid var(--line); min-height: calc(3 * 1.55em + 26px); }
+
+  /* The one static scene: the work-in-progress card */
+  .sc-wip { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; }
+  .sc-wip strong { font-family: var(--serif); font-weight: 400; font-size: 3rem; line-height: 1; }
+  .sc-wip span { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); }
+  .sc-wip span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--accent); vertical-align: 1px; animation: wip-blink 1.6s ease-in-out infinite; }
+  @keyframes wip-blink { 50% { opacity: 0.2; } }
+  @media (prefers-reduced-motion: reduce) { .sc-wip span::before { animation: none; } }
+</style>

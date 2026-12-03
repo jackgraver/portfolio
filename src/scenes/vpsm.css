@@ -1,0 +1,64 @@
+/* vpsm scene (src/scenes/vpsm.ts). Laid out on the 480 x 320 stage; positions are in that space. */
+.vm { position: absolute; inset: 0; font: 11px/1.2 var(--mono); color: var(--ink); }
+.vm > * { position: absolute; }
+
+/* Host cards: 140 x 74 at x = 16 / 170 / 324, y = 12 */
+.vm-host { top: 12px; width: 140px; height: 74px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); transition: border-color 0.4s, background 0.4s; }
+.vm-host > * { position: absolute; }
+.vm-name { left: 9px; top: 8px; }
+.vm-ag { left: 52px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); transition: background 0.3s; }
+.vm-ag u { position: absolute; inset: 0; border-radius: 50%; background: var(--ok); transition: background 0.3s; }
+.vm-pc { right: 9px; top: 9px; font-size: 10px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vm-pc b { font-weight: 400; color: var(--ink); font-size: 11px; transition: color 0.3s; }
+.vm-spark { left: 8px; top: 30px; width: 124px; height: 26px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.vm-spark polyline { fill: none; stroke: var(--mute); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; transition: stroke 0.4s; }
+.vm-spark circle { fill: var(--ink); transition: fill 0.4s; }
+.vm-foot { left: 9px; top: 59px; font-size: 9px; color: var(--mute); white-space: nowrap; }
+.vm-halo { inset: -1px; border: 1.5px solid var(--bad); border-radius: 9px; pointer-events: none; }
+
+.vm-host[data-s="hot"] { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 7%, var(--card)); }
+.vm-host[data-s="hot"] .vm-pc b, .vm-host[data-s="hot"] .vm-foot { color: var(--bad); }
+.vm-host[data-s="hot"] .vm-pc::before { content: "\25B2  "; color: var(--bad); font-size: 8px; }
+.vm-host[data-s="hot"] .vm-spark polyline { stroke: var(--bad); }
+.vm-host[data-s="hot"] .vm-spark circle { fill: var(--bad); }
+.vm-host[data-s="hot"] .vm-ag, .vm-host[data-s="hot"] .vm-ag u { background: var(--bad); }
+.vm-host[data-s="restart"] { border-color: var(--accent); }
+.vm-host[data-s="restart"] .vm-foot { color: var(--accent); }
+.vm-host[data-s="restart"] .vm-spark polyline { stroke: var(--accent); }
+.vm-host[data-s="restart"] .vm-ag, .vm-host[data-s="restart"] .vm-ag u { background: var(--accent); }
+.vm-host[data-s="ok"] .vm-foot { color: var(--ok); }
+
+/* Connectors host -> collector, and the SSH pulls travelling along them */
+.vm-wires { left: 0; top: 0; width: 480px; height: 320px; pointer-events: none; overflow: visible; }
+.vm-wires path { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.vm-wires circle { fill: var(--accent); }
+.vm-coll { left: 170px; top: 112px; width: 140px; height: 20px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); font-size: 10px; color: var(--mute); }
+.vm-coll i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+/* Log panel */
+.vm-logs { left: 16px; top: 142px; width: 448px; height: 166px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; }
+.vm-logs > * { position: absolute; }
+.vm-logs-h { left: 10px; top: 8px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+.vm-filter { right: 8px; top: 3px; width: 124px; height: 16px; display: flex; align-items: center; padding: 0 6px; font-size: 10px; border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; transition: border-color 0.25s; }
+.vm-sl { color: var(--mute); margin-right: 5px; }
+.vm-ph { color: var(--mute); opacity: 0.6; }
+.vm-filter[data-s="on"] { border-color: var(--ink); }
+.vm-filter[data-s="on"] .vm-ph { display: none; }
+.vm-caret { display: inline-block; width: 1px; height: 10px; margin-left: 1px; background: var(--ink); }
+.vm-lines { left: 10px; right: 10px; top: 26px; height: 130px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px); mask-image: linear-gradient(to bottom, transparent 0, #000 18px); }
+.vm-ln { flex: none; display: flex; align-items: center; gap: 6px; height: 13px; padding: 0 4px; font-size: 9px; border-radius: 3px; overflow: hidden; white-space: nowrap; transition: background 0.35s; }
+.vm-ln.hit { background: color-mix(in srgb, var(--bad) 11%, transparent); }
+.vm-tm { width: 44px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.vm-hn { width: 34px; }
+.vm-app { width: 46px; color: var(--mute); }
+.vm-lv { width: 26px; }
+.vm-ln .bar { height: 4px; border-radius: 2px; }
+.vm-ln em { font-style: normal; }
+.k-info .vm-lv { color: var(--mute); }
+.k-info .bar { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.k-ok .vm-lv, .k-ok em { color: var(--ok); }
+.k-ok .bar { background: color-mix(in srgb, var(--ok) 70%, transparent); }
+.k-warn .vm-lv, .k-warn em { color: var(--accent); }
+.k-warn .bar { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.k-err .vm-lv, .k-err em { color: var(--bad); }
+.k-err .bar { background: color-mix(in srgb, var(--bad) 75%, transparent); }

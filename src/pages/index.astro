@@ -6,6 +6,7 @@ import ThemeToggle from "../components/ThemeToggle.astro";
 import { projects } from "../data/projects";
 import GithubCard from "../components/GithubCard.astro";
 import ProjectPreview from "../components/ProjectPreview.astro";
+import ProjectStage from "../components/ProjectStage.astro";
 import AnalyticsNotice from "../components/AnalyticsNotice.astro";
 import StatsPanel from "../components/StatsPanel.astro";
 
@@ -164,27 +165,33 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
         </div>
         <div class="list">
           <p class="label">Projects</p>
-          <ul>
-            {projects.map((p, i) => (
-              <li>
-                <a
-                  class="row"
-                  href={p.href}
-                  data-i={i}
-                  data-track={`click:project-${slug(p.name)}`}
-                  data-name={p.name}
-                  data-short={p.short}
-                  data-stack={p.stack.join(" · ")}
-                  data-image={p.image ?? ""}
-                >
-                  <span class="idx">{String(i + 1).padStart(2, "0")}</span>
-                  <span class="name">{p.name}</span>
-                  <span class="short">{p.short}</span>
-                  <span class="go">{p.linkLabel} ↗</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div class="proj">
+            <ul>
+              {projects.map((p, i) => (
+                <li>
+                  <!-- No data-name: these rows drive the stage beside the list, not the hover card -->
+                  <a
+                    class="row"
+                    href={p.href}
+                    data-track={`click:project-${slug(p.name)}`}
+                    data-title={p.name}
+                    data-scene={p.scene}
+                    data-desc={p.desc}
+                    data-stack={p.stack.join(" · ")}
+                    data-images={(p.images ?? []).join(" ")}
+                  >
+                    <span class="idx">{String(i + 1).padStart(2, "0")}</span>
+                    <span class="txt">
+                      <span class="name">{p.name}</span>
+                      <span class="short">{p.short}</span>
+                    </span>
+                    <span class="go">{p.linkLabel} ↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div class="stage-col" id="stage-col"><ProjectStage /></div>
+          </div>
         </div>
       </section>
     </div>
@@ -214,6 +221,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     --line: #dcd3bb;
     --accent: #b85c1e;
     --ok: #2f8a4b;
+    --bad: #c23b2e;
     --card: #fffcf0;
     --ph1: #e9e0c8;
     --ph2: #e1d8be;
@@ -318,23 +326,29 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   /* Keeps the back arrow pinned (and vertically centered) over the scrolling list */
   .back-anchor { position: sticky; top: 0; height: 100dvh; margin-bottom: -100dvh; z-index: 2; pointer-events: none; }
 
-  /* Projects */
-  .list { max-width: 1000px; margin: 0 auto; padding: 8vh clamp(24px, 6vw, 80px) 14vh; }
-  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  .row { display: grid; grid-template-columns: 3ch 14rem 1fr auto; gap: 1.5rem; align-items: baseline; padding: 1.6rem 0; border-bottom: 1px solid var(--line); text-decoration: none; transition: padding-left 0.3s ease, color 0.2s; }
-  .row .idx { color: var(--mute); }
-  .row .name { font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1; }
-  .row .short { color: var(--mute); }
-  .row .go { color: var(--mute); transition: color 0.2s; }
-  ul:hover .row:not(:hover) { color: var(--mute); }
-  .row:hover { padding-left: 14px; }
+  /* Projects: the list, and the stage beside it (components/ProjectStage.astro, scripts/projects.ts) */
+  .list { max-width: 1180px; margin: 0 auto; padding: 8vh clamp(24px, 6vw, 80px) 14vh; }
+  .proj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); gap: clamp(28px, 4vw, 56px); align-items: start; }
+  .stage-col { position: sticky; top: 8vh; }
+  .proj ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 3ch 1fr auto; gap: 1.2rem; align-items: baseline; padding: 1.3rem 0; border-bottom: 1px solid var(--line); text-decoration: none; transition: padding-left 0.3s ease, color 0.2s; }
+  .row .idx { color: var(--mute); transition: color 0.2s; }
+  .row .txt { display: grid; gap: 0.45rem; }
+  .row .name { font-family: var(--serif); font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1; }
+  .row .short { color: var(--mute); font-size: 12px; }
+  .row .go { color: var(--mute); font-size: 12px; opacity: 0; transition: color 0.2s, opacity 0.2s; }
+  .row.sel { padding-left: 14px; }
+  .row.sel .idx { color: var(--accent); }
+  .row.sel .go, .row:hover .go, .row:focus-visible .go { opacity: 1; }
   .row:hover .go { color: var(--accent); }
+  .row:focus-visible { outline: none; }
+  .proj ul:hover .row:not(:hover) .name { color: var(--mute); }
 
   /* Dark = Mocha */
   [data-theme="dark"] {
     color-scheme: dark;
     --sphere-a: 17%;
-    --bg: #231f1d; --ink: #f1ead8; --mute: #9a8e82; /* ink = Oat, the light theme's background */ --line: #3b342f; --accent: #d9825b; --ok: #5bc784;
+    --bg: #231f1d; --ink: #f1ead8; --mute: #9a8e82; /* ink = Oat, the light theme's background */ --line: #3b342f; --accent: #d9825b; --ok: #5bc784; --bad: #e86a5c;
     --card: #2c2724; --ph1: #322c28; --ph2: #2b2623; --shadow: rgba(0, 0, 0, 0.6);
   }
 
@@ -342,8 +356,6 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     .hero-name { --s: clamp(3.5rem, 20vw, 8rem); }
     .role-out { font-size: 10.5px; line-height: 1.4; }
     .tag { font-size: 9px; }
-    .row { grid-template-columns: 3ch 1fr; row-gap: 0.3rem; }
-    .row .short, .row .go { grid-column: 2; }
     /* Back arrow: top-left on phones (the theme toggle is top-right); the list starts below it */
     .list { padding-top: 96px; }
   }
@@ -351,6 +363,13 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   @media (max-width: 900px) {
     .role { left: 0; top: calc(100% + 8px); translate: 0 -6px; }
     .role.open { translate: 0 0; }
+  }
+  /* Narrow or touch: one column, and the stage opens under the selected row */
+  @media (max-width: 860px), (hover: none) {
+    .proj { display: block; }
+    .row .go { opacity: 1; }
+    .proj li .pstage { margin: 0 0 1.4rem; }
+    .pstage:not(.on) { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .track, .deck { transition: none; }
@@ -499,6 +518,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   // Hover cards (project preview and GitHub card), including their touch behaviour
   import "../scripts/hover-cards";
   import "../scripts/role";
+  import "../scripts/projects";
 
   // ---------------------------------------------------------------------------------------------
   // ASCII sphere: slow rotation + stipple falloff around the text block.

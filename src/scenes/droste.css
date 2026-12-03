@@ -1,0 +1,4 @@
+/* portfolio scene (src/scenes/droste.ts): a copy of the screen, scaled into the stage */
+.mr { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+.mr-screen { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
+.mr-screen > * { height: 100%; }

@@ -1,0 +1,31 @@
+/* simple-track scene (src/scenes/carousel.ts) */
+.cr { position: absolute; inset: 0; overflow: hidden; background: var(--card); font-family: var(--mono); --hold: 3.6s; }
+.cr-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; }
+.cr-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cr-slide.on { opacity: 1; z-index: 1; }
+.cr-slide.ph > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-family: var(--serif); font-size: 46px; color: var(--mute); background-image: repeating-linear-gradient(135deg, var(--ph1) 0 12px, var(--ph2) 12px 24px); }
+.cr-slide.ph:nth-child(2) > div { background-image: repeating-linear-gradient(45deg, var(--ph1) 0 12px, var(--ph2) 12px 24px); }
+.cr-slide.ph:nth-child(3) > div { background-image: repeating-linear-gradient(90deg, var(--ph1) 0 12px, var(--ph2) 12px 24px); }
+.cr-slide.ph small { display: block; margin-top: 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* Dots: the current one stretches into a bar that fills while the shot is up */
+.cr-dots { position: absolute; left: 50%; bottom: 12px; z-index: 2; display: flex; gap: 4px; padding: 5px 7px; translate: -50% 0; border-radius: 999px; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(6px); }
+.cr-dots button { all: unset; cursor: pointer; position: relative; width: 6px; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cr-dots button.on { width: 22px; }
+.cr-dots i { position: absolute; inset: 0; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
+.cr-dots button.on i { animation: cr-fill var(--hold) linear both; }
+.held .cr-dots button.on i { animation-play-state: paused; }
+@keyframes cr-fill { to { transform: none; } }
+
+/* Prev / next: show on hover */
+.cr-arrow { all: unset; cursor: pointer; position: absolute; top: 50%; z-index: 2; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 82%, transparent); border: 1px solid var(--line); backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.2s, translate 0.2s; }
+.cr-arrow::after { content: ""; position: absolute; inset: 9px; border: solid var(--ink); border-width: 2px 2px 0 0; border-radius: 1px; }
+.cr-arrow.prev { left: 10px; translate: 4px 0; }
+.cr-arrow.prev::after { rotate: -135deg; left: 11px; right: 7px; }
+.cr-arrow.next { right: 10px; translate: -4px 0; }
+.cr-arrow.next::after { rotate: 45deg; left: 7px; right: 11px; }
+.cr:hover .cr-arrow { opacity: 1; translate: 0 0; }
+.cr-arrow:hover { border-color: var(--ink); }
+
+.cr.still .cr-slide { transition: none; }
+.cr.still .cr-dots button.on i { animation: none; transform: none; }

@@ -1,0 +1,116 @@
+/* j-cicd scene (src/scenes/cicd.ts). Laid out on the 480 x 320 stage; positions are in that space. */
+.cc { position: absolute; inset: 0; font: 11px/1.2 var(--mono); color: var(--ink); }
+.cc > * { position: absolute; }
+
+/* Header: the commit under test, and the run's status */
+.cc-pr { left: 16px; top: 14px; display: flex; gap: 8px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.cc-hash { color: var(--accent); }
+.cc-msg { color: var(--mute); }
+.cc-pr.new { animation: cc-flash 1.2s ease-out; }
+@keyframes cc-flash { from { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); } }
+.cc-pill { right: 16px; top: 16px; display: flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+.cc-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background 0.3s; }
+.cc-pill[data-s="run"] i, .cc-pill[data-s="agent"] i { animation: cc-blink 0.9s ease-in-out infinite; }
+.cc-pill[data-s="run"] i, .cc-pill[data-s="warn"] i { background: var(--accent); }
+.cc-pill[data-s="bad"] { color: var(--bad); }
+.cc-pill[data-s="bad"] i { background: var(--bad); }
+.cc-pill[data-s="ok"] i { background: var(--ok); }
+.cc-pill[data-s="agent"] { color: var(--ink); }
+.cc-pill[data-s="agent"] i { background: var(--ink); border-radius: 1px; rotate: 45deg; }
+@keyframes cc-blink { 50% { opacity: 0.25; } }
+
+/* Pipeline: a rail through six stage nodes (centers at x = 40 + 80i, y = 76; X0 / DX in cicd.ts) */
+.cc-rail { left: 40px; top: 75px; width: 400px; height: 2px; background: var(--line); }
+.cc-fill { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); transition: background 0.5s; }
+.shipped .cc-fill { background: var(--ok); }
+.cc-node { top: 62px; width: 80px; margin-left: -40px; text-align: center; }
+/* The check steps under "checks": one tick each */
+.cc-ticks { display: flex !important; justify-content: center; align-items: center; gap: 3px; }
+.cc-ticks i { width: 6px; height: 6px; border-radius: 1.5px; border: 1px solid var(--line); transition: background 0.2s, border-color 0.2s; }
+.cc-ticks i.on { background: var(--ok); border-color: var(--ok); }
+.cc-node b { display: block; margin-top: 8px; font-weight: 400; font-size: 11px; }
+.cc-node small { display: block; height: 12px; margin-top: 2px; font-size: 10px; color: var(--mute); }
+.cc-dot { position: relative; width: 28px; height: 28px; margin: 0 auto; border-radius: 50%; border: 1.5px solid var(--line); background: var(--bg); display: grid; place-items: center; transition: background 0.25s, border-color 0.25s; }
+.cc-dot::after { content: ""; font-size: 13px; line-height: 1; color: var(--bg); }
+.cc-dot::before { content: ""; position: absolute; inset: 6px; background: var(--bg); mask: var(--ic-check); opacity: 0; transform: scale(0.6); transition: opacity 0.2s, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+[data-s="ok"] .cc-dot::before, [data-s="fail"] .cc-dot::before { opacity: 1; transform: none; }
+[data-s="fail"] .cc-dot::before { inset: 5px; mask: var(--ic-x); }
+.cc-dot svg { position: absolute; inset: -5px; width: 36px; height: 36px; opacity: 0; }
+.cc-dot circle { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 22 80; }
+[data-s="run"] .cc-dot { border-color: var(--accent); }
+[data-s="run"] .cc-dot svg { opacity: 1; animation: cc-spin 0.85s linear infinite; }
+[data-s="ok"] .cc-dot { background: var(--ok); border-color: var(--ok); }
+[data-s="fail"] .cc-dot { background: var(--bad); border-color: var(--bad); }
+[data-s="fail"] small { color: var(--bad); }
+/* Blocked by a failure before it: never ran */
+[data-s="skip"] .cc-dot { border-style: dashed; opacity: 0.6; }
+[data-s="skip"] .cc-dot::after { content: "–"; color: var(--mute); }
+[data-s="skip"] b { color: var(--mute); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--mute) 60%, transparent); }
+/* The root cause the agent found */
+[data-s="cause"] .cc-dot { border-color: var(--bad); animation: cc-halo 1.4s ease-out infinite; }
+[data-s="cause"] .cc-dot::after { content: "!"; color: var(--bad); font-weight: 700; }
+[data-s="cause"] b { color: var(--bad); }
+@keyframes cc-spin { to { rotate: 360deg; } }
+@keyframes cc-halo { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 45%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+
+/* Sits in the log panel's header, out of the trace's way */
+.cc-cause { left: 62px; top: 176px; padding: 2px 7px; font-size: 10px; color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--card)); border-radius: 4px; z-index: 3; white-space: nowrap; }
+.cc-cause b { font-weight: 400; margin-right: 6px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.08em; font-size: 9px; }
+
+/* What production is serving: two slots, the marker under the live one */
+.cc-live { left: 256px; top: 128px; width: 208px; height: 36px; }
+.cc-live > * { position: absolute; }
+.cc-live > span { left: 0; top: 6px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+.cc-slot { top: 0; width: 80px; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--mute); overflow: hidden; transition: color 0.3s, border-color 0.3s, opacity 0.3s; }
+.cc-slot.a { left: 36px; }
+.cc-slot.b { left: 128px; border-style: dashed; }
+.cc-slot i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: background 0.3s; flex: none; }
+.cc-slot.on { color: var(--ink); border-color: var(--ink); border-style: solid; }
+.cc-slot.on i { background: var(--ok); }
+.cc-boot { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+.cc-mark { left: 36px; top: 30px; width: 80px; height: 2px; border-radius: 1px; background: var(--ink); }
+
+/* Logs: abstract lines, a bar each, a short tag where it matters */
+.cc-logs { left: 16px; top: 172px; width: 448px; height: 136px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; }
+.cc-logs-h { padding: 6px 10px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+.cc-lines { position: absolute; left: 10px; right: 10px; top: 24px; height: 96px; overflow: hidden; }
+.cc-scroll { position: absolute; left: 0; right: 0; top: 0; }
+.ln { position: relative; display: flex; align-items: center; gap: 8px; height: 12px; padding: 0 4px; font-size: 9px; border-radius: 3px; transition: opacity 0.35s, background 0.35s; }
+.ln b { width: 44px; font-weight: 400; color: var(--mute); }
+.ln .bar, .pl .bar { height: 4px; border-radius: 2px; }
+.ln em { font-style: normal; }
+.k-info .bar { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.k-ok .bar { background: color-mix(in srgb, var(--ok) 70%, transparent); }
+.k-ok em { color: var(--ok); }
+.k-warn .bar { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.k-warn em { color: var(--accent); }
+.k-err .bar { background: color-mix(in srgb, var(--bad) 75%, transparent); }
+.k-err em { color: var(--bad); }
+/* The agent's pass: everything dims; what it flags stays lit */
+.scanning .ln { opacity: 0.28; }
+.scanning .ln.hit { opacity: 1; background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.scanning .ln.root { opacity: 1; background: color-mix(in srgb, var(--bad) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 60%, transparent); }
+.cc-scan { position: absolute; left: 0; right: 0; top: 0; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 7%, transparent); border-bottom: 1px solid var(--ink); pointer-events: none; }
+/* The patch the agent writes, over the log */
+.cc-patch { position: absolute; inset: 0; background: var(--card); }
+.cc-patch-h { height: 16px; font-size: 9px; color: var(--mute); }
+.pl { display: flex; align-items: center; gap: 8px; height: 14px; padding: 0 4px; font-size: 10px; }
+.pl b { width: 10px; font-weight: 400; }
+.pl .bar { transform-origin: 0 50%; }
+.pl.del b { color: var(--bad); }
+.pl.del .bar { background: color-mix(in srgb, var(--bad) 55%, transparent); }
+.pl.add b { color: var(--ok); }
+.pl.add .bar { background: color-mix(in srgb, var(--ok) 65%, transparent); }
+
+/* The agent: a small dark tag on the log panel's header */
+.cc-agent { right: 26px; top: 176px; display: flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 10px; color: var(--bg); background: var(--ink); border-radius: 4px; z-index: 2; }
+.cc-agent i { width: 6px; height: 6px; background: var(--accent); rotate: 45deg; animation: cc-blink 1.2s ease-in-out infinite; }
+
+/* The trace from the flagged log line up to the stage that caused it */
+.cc-link { left: 0; top: 0; width: 480px; height: 320px; pointer-events: none; z-index: 2; overflow: visible; }
+.cc-link path { fill: none; stroke: var(--bad); stroke-width: 1.5; stroke-linecap: round; }
+.cc-link circle { fill: var(--bad); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc *, .cc *::after { animation: none !important; }
+}

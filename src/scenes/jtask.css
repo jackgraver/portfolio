@@ -1,0 +1,135 @@
+/* j-task scene (src/scenes/jtask.ts). Laid out on the 480 x 320 stage; positions are in that space.
+   Backlog: prompt y12-36, label y44-58, rows from y62 (22 tall, pitch 24), x16-464.
+   Ticket card: x16-464, y12-312; its children are positioned in card coords (scene - (16, 12)). */
+.jt { position: absolute; inset: 0; font: 10px/1.2 var(--mono); color: var(--ink); }
+.jt, .jt *, .jt *::before, .jt *::after { box-sizing: border-box; }
+.jt > *, .jt-bl > *, .jt-card > * { position: absolute; }
+.jt .paused, .jt.paused *, .jt.paused *::before, .jt.paused *::after { animation-play-state: paused !important; }
+
+/* Chips shared by backlog rows and the ticket header */
+.jt em { display: inline-block; height: 14px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: normal 9px/12px var(--mono); text-align: center; white-space: nowrap; color: var(--mute); }
+.jt em.p-high { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: color-mix(in srgb, var(--bad) 8%, transparent); }
+.jt em.p-med { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.jt em.s-triage { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.jt em.s-ready { color: var(--ink); }
+
+/* Prompt: what the human types */
+.jt-pr { left: 16px; top: 12px; width: 448px; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); white-space: nowrap; overflow: hidden; }
+.jt-pr.go { animation: jt-flash 1s ease-out; }
+.jt-dl { font-weight: 400; color: var(--accent); }
+.jt-typed { white-space: pre; }
+.jt-typed .cmd { color: var(--ink); }
+.jt-typed .str { color: var(--accent); }
+.jt-typed .fl { color: var(--mute); }
+.jt-typed .ok { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; background: var(--ok); mask: var(--ic-check); }
+.jt-caret { width: 6px; height: 12px; margin-left: -8px; background: var(--ink); animation: jt-blink 0.9s steps(1) infinite; }
+.jt-pr[data-s="ok"] .jt-caret { display: none; }
+@keyframes jt-flash { from { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); } }
+
+/* Backlog: a long list of rows that runs off the bottom with a fade */
+.jt-bh { left: 16px; top: 44px; width: 448px; height: 14px; display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+.jt-bh em { all: unset; letter-spacing: 0; }
+.jt-vp { left: 16px; top: 62px; width: 448px; height: 250px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 0, #000 62%, transparent 100%); mask-image: linear-gradient(#000 0, #000 62%, transparent 100%); }
+.jt-list { position: absolute; left: 0; top: 0; width: 448px; }
+.jt-row { display: flex; align-items: center; gap: 8px; width: 448px; height: 22px; margin-bottom: 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); transition: opacity 0.3s, border-color 0.3s, background 0.3s; }
+.jt-row b { flex: none; width: 44px; font-weight: 400; font-size: 9px; color: var(--mute); }
+.jt-row .ti { flex: 1; min-width: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.jt-row .ti i { display: block; height: 5px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 15%, transparent); }
+.jt-row .ti u { text-decoration: none; font-size: 10px; }
+.jt-row .ch { flex: none; display: flex; gap: 4px; }
+.jt-row .ty { width: 50px; }
+.jt-row .pr { width: 34px; }
+.jt-row .st { width: 46px; }
+.jt-row.new { animation: jt-flash 1.4s ease-out; }
+.jt-list.pick .jt-row:not(.sel) { opacity: 0.4; }
+.jt-row.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.jt-hl { left: 16px; top: 62px; width: 448px; height: 22px; border: 1px solid var(--accent); border-radius: 5px; background: color-mix(in srgb, var(--accent) 8%, transparent); pointer-events: none; }
+
+/* The agent: a small dark tag with an accent diamond (same look as the j-cicd scene's) */
+.jt-ag { left: 0; top: 0; z-index: 6; width: 64px; height: 14px; }
+.jt-ag .in { display: flex; align-items: center; gap: 5px; height: 14px; padding: 0 7px; color: var(--bg); background: var(--ink); border-radius: 4px; font-size: 9px; white-space: nowrap; }
+.jt-ag i { flex: none; width: 5px; height: 5px; background: var(--accent); rotate: 45deg; animation: jt-blink 1.2s ease-in-out infinite; }
+
+/* Ticket card; opens as a window over the picked row (clip-path is tweened) */
+.jt-card { left: 16px; top: 12px; width: 448px; height: 300px; z-index: 1; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.jt-echo { left: 0; top: 170px; width: 448px; height: 22px; }
+
+/* Status rail: dots at x = 48 + 88i (card coords), current one lit */
+.jt-rail { left: 0; top: 0; width: 448px; height: 40px; }
+.jt-rt, .jt-rf { position: absolute; left: 48px; top: 13px; width: 352px; height: 2px; background: var(--line); }
+.jt-rf { background: var(--ok); transform-origin: 0 50%; }
+.jt-rn { position: absolute; top: 7px; width: 80px; margin-left: -40px; text-align: center; }
+.jt-rn i { display: grid; place-items: center; width: 14px; height: 14px; margin: 0 auto 4px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--card); transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; }
+.jt-rn i::after { content: ""; font-size: 9px; line-height: 1; font-style: normal; color: var(--bg); }
+.jt-rn b { display: block; font-weight: 400; font-size: 10px; color: var(--mute); transition: color 0.3s; }
+.jt-rn[data-s="cur"] i { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 2.5px, var(--card) 3px); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.jt-rn[data-s="cur"] b { color: var(--ink); font-weight: 700; }
+.jt-rn[data-s="done"] i { border-color: var(--ok); background: var(--ok); }
+.jt-rn[data-s="done"] i::after { content: ""; width: 10px; height: 10px; background: var(--bg); mask: var(--ic-check); }
+.jt-rn[data-s="done"] b { color: var(--ink); }
+
+/* Header: id and the human-set chips */
+.jt-id { left: 12px; top: 50px; font-weight: 400; font-size: 11px; }
+.jt-hch { left: 62px; top: 48px; display: flex; gap: 4px; }
+.jt-hch em { height: 16px; line-height: 14px; }
+
+/* Request: the human's words, kept apart */
+.jt-req { left: 12px; top: 72px; width: 424px; padding-left: 8px; border-left: 2px solid var(--accent); }
+.jt-req small, .jt-lb { display: block; font-size: 9px; line-height: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+.jt-req q { display: block; font: italic 13px/15px var(--serif); quotes: "“" "”"; }
+
+/* Research (files) and description */
+.jt-lb { top: 106px; }
+.jt-lbd { left: 12px; }
+.jt-lbf { left: 272px; }
+.jt-cause { left: 92px; top: 104px; height: 14px; padding: 0 6px; border-radius: 4px; font-size: 9px; line-height: 14px; white-space: nowrap; color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--card)); }
+.jt-db { left: 12px; height: 5px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); transform-origin: 0 50%; position: absolute; }
+.jt-f { left: 272px; width: 160px; height: 10px; display: flex; align-items: center; gap: 6px; }
+.jt-f i { width: 6px; height: 6px; border: 1px solid var(--mute); border-radius: 1.5px; }
+.jt-f .bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background 0.3s; }
+.jt-f em { all: unset; margin-left: auto; font-size: 9px; color: var(--mute); }
+.jt-f.hit .bar { background: var(--accent); }
+.jt-sc { left: 268px; top: 119px; width: 168px; height: 12px; border: 1px solid var(--accent); border-radius: 3px; background: color-mix(in srgb, var(--accent) 9%, transparent); }
+
+/* Subtasks: one row per step; a cell opens when every earlier step is done */
+.jt-sl { left: 12px; width: 44px; font-size: 9px; color: var(--mute); transition: color 0.3s; }
+.jt-sl b { display: block; font-weight: 400; line-height: 12px; }
+.jt-sl small { display: block; height: 11px; font-size: 9px; line-height: 11px; color: var(--accent); opacity: 0; transition: opacity 0.3s; }
+.jt-sl[data-s="on"] { color: var(--ink); }
+.jt-sl[data-s="on"] small { opacity: 1; }
+.jt-c { width: 180px; height: 38px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); transition: border-color 0.3s, background 0.3s; }
+.jt-c > * { transition: opacity 0.3s; }
+.jt-c .lb { position: absolute; left: 26px; top: 6px; height: 13px; line-height: 13px; white-space: nowrap; }
+.jt-c .ck { position: absolute; left: 8px; top: 8px; width: 12px; height: 12px; border: 1.5px solid var(--line); border-radius: 3px; transition: background 0.25s, border-color 0.25s; }
+.jt-c[data-s="lock"] { border-style: dashed; }
+.jt-c[data-s="lock"] > .lb, .jt-c[data-s="lock"] > .ck { opacity: 0.55; }
+.jt-c[data-s="lock"] .ck { border-color: var(--mute); border-radius: 2px; top: 10px; height: 10px; }
+.jt-c[data-s="lock"] .ck::before { content: ""; position: absolute; left: 1px; top: -6px; width: 6px; height: 5px; border: 1.5px solid var(--mute); border-bottom: 0; border-radius: 4px 4px 0 0; }
+.jt-c[data-s="run"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+.jt-c[data-s="run"] .ck { border-radius: 50%; border-top-color: var(--accent); animation: jt-spin 0.85s linear infinite; }
+.jt-c[data-s="ok"] { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.jt-c[data-s="ok"] .ck { background: var(--ok); border-color: var(--ok); }
+.jt-c[data-s="ok"] .ck::after { content: ""; position: absolute; inset: 0.5px; background: var(--bg); mask: var(--ic-check); }
+.jt-c[data-d="1"] { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--bg)); }
+.jt-spr { position: absolute; right: 8px; top: 21px; width: 34px; height: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--accent) 8%, var(--bg)); color: var(--accent); font-size: 9px; }
+.jt-spr::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); animation: jt-blink 0.9s ease-in-out infinite; }
+.jt-spr[data-s="ok"] { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); background: color-mix(in srgb, var(--ok) 10%, var(--bg)); }
+.jt-spr[data-s="ok"]::before { width: 9px; height: 9px; border-radius: 0; background: currentColor; mask: var(--ic-check); animation: none; }
+
+/* The parallel marker: a bracket under the two subtasks sharing step 2 */
+.jt-par { left: 60px; top: 246px; width: 372px; height: 2px; border-radius: 1px; background: var(--accent); transition: background 0.3s; }
+.jt-par[data-s="ok"] { background: var(--ok); }
+.jt-mark { left: 240px; top: 217px; width: 12px; text-align: center; font-size: 13px; line-height: 14px; color: var(--accent); }
+
+/* Refusals */
+.jt-note { height: 16px; }
+.jt-n3 { left: 250px; top: 261px; }
+
+.jt-lnk { left: 0; top: 0; width: 448px; height: 300px; pointer-events: none; overflow: visible; }
+.jt-lnk path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes jt-blink { 50% { opacity: 0.25; } }
+@keyframes jt-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .jt *, .jt *::before, .jt *::after { animation: none !important; }
+}
