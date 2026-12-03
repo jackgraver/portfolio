@@ -14,7 +14,7 @@ const make: SceneFactory = (root, { reduced, title, images }) => {
   const el = html(`
     <div class="cr${reduced ? " still" : ""}">
       ${Array.from({ length: n }, (_, i) => shots
-        ? `<div class="cr-slide"><img src="${shots[i]}" alt="" decoding="async" ${i ? 'loading="lazy"' : ""}></div>`
+        ? `<div class="cr-slide"><img src="${shots[i]}" alt="" decoding="async"></div>`
         : `<div class="cr-slide ph"><div>${title}<small>screenshot ${i + 1} of ${n} · soon</small></div></div>`).join("")}
       ${n > 1 ? `
         <button class="cr-arrow prev" tabindex="-1" aria-hidden="true"></button>

@@ -61,15 +61,20 @@ function unmount() {
 
 // The stage's side of a scene that reaches past its box (the portfolio scene zooms the whole page)
 let locked = false; // a scene is moving the page: the pointer is ignored and the stage stays open
-let spent: HTMLAnchorElement | null = null; // a row whose scene finished the page; reopens once the pointer leaves it
+let pointer = { x: -1, y: -1 }; // last known pointer position (desktop)
 const host: SceneHost = {
   get compact() { return narrow.matches; },
   lock(on) { locked = on; document.documentElement.classList.toggle("scene-lock", on); },
   finish() {
-    spent = current;
+    const row = current;
     stage.classList.add("snap"); // no fade: the stage must be gone in the very frame the zoom ends
     hide(true);
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("snap")));
+    // Still resting on the row: open it again, as a fresh hover would, so the dive repeats forever
+    hoverTimer = window.setTimeout(() => {
+      const under = document.elementFromPoint(pointer.x, pointer.y);
+      if (!open && row && under && row.contains(under)) show(row);
+    }, HOVER_DELAY);
   },
 };
 
@@ -94,7 +99,6 @@ function place(row: HTMLAnchorElement) {
 function show(row: HTMLAnchorElement) {
   clearTimeout(hideTimer); hideTimer = 0;
   if (open && row === current) return;
-  if (row === spent) return;
   current?.classList.remove("sel");
   current = row;
   row.classList.add("sel");
@@ -150,10 +154,10 @@ function inTriangle(x: number, y: number) {
 // sorted here: on the open row, on the stage, inside the triangle, on another row, or elsewhere.
 let hoverTimer = 0;
 document.addEventListener("mousemove", (e) => {
+  pointer = { x: e.clientX, y: e.clientY };
   if (narrow.matches || locked) return;
   const t = e.target as Element;
   const row = t.closest?.<HTMLAnchorElement>(".row[data-scene]") ?? null;
-  if (spent && row !== spent) spent = null;
   if (!open) return;
   if (row && row === current) { apex = { x: e.clientX, y: e.clientY }; cancelAim(); keep(); return; }
   if (stage.contains(t)) { cancelAim(); keep(); return; }
@@ -173,7 +177,7 @@ document.addEventListener("mousemove", (e) => {
 });
 rows.forEach((row) => {
   row.addEventListener("mouseenter", (e) => {
-    if (narrow.matches || locked || open || row === spent) return;
+    if (narrow.matches || locked || open) return;
     clearTimeout(hoverTimer);
     apex = { x: e.clientX, y: e.clientY };
     hoverTimer = window.setTimeout(() => show(row), HOVER_DELAY);
@@ -196,5 +200,16 @@ function sync() {
   if (!visible()) scene?.pause();
   else scene?.play();
 }
-new MutationObserver(() => { if (panel.inert) hide(); sync(); }).observe(panel, { attributes: true, attributeFilter: ["inert"] });
+// Screenshots (the carousel scenes) load once the projects panel is on screen, in idle time, so a
+// first hover shows them at once without the landing page paying for them
+let preloaded = false;
+function preload() {
+  if (preloaded || panel.inert) return;
+  preloaded = true;
+  const urls = rows.flatMap((r) => (r.dataset.images ?? "").split(" ").filter(Boolean));
+  const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
+  idle(() => urls.forEach((u) => { const i = new Image(); i.decoding = "async"; i.src = u; }));
+}
+preload();
+new MutationObserver(() => { if (panel.inert) hide(); else preload(); sync(); }).observe(panel, { attributes: true, attributeFilter: ["inert"] });
 document.addEventListener("visibilitychange", sync);
