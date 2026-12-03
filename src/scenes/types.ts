@@ -19,7 +19,7 @@ export interface SceneHost {
   compact: boolean;
   /** While on, the stage stays open whatever the pointer does (the scene is moving the page) */
   lock(on: boolean): void;
-  /** Close the stage at once, with no fade, and don't reopen it until the pointer leaves the row */
+  /** Close the stage at once, with no fade; if the pointer is still on the row, it reopens as a new hover */
   finish(): void;
 }
 

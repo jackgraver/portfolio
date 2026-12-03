@@ -2,11 +2,17 @@
 // Hovering (or tapping) a row plays its scene in the stage beside the list (src/scripts/projects.ts).
 //
 // scene:
-//   "carousel"  screenshots that take turns (set `images`, e.g. ["/previews/simple-track/log.png"]); each
-//               is shown whole, so 3:2 (about 1440 x 960) fills the stage; striped placeholders until set
+//   "carousel"  screenshots that take turns (set `images`: imported from src/assets, so the build resizes
+//               them and converts them to WebP); each is shown whole, so 3:2 fills the stage; striped
+//               placeholders until set
 //   "wip"    a quiet work-in-progress card
 //   "droste"  the page itself, which the whole page then zooms into (src/scenes/droste.ts)
 //   other    an animated scene in src/scenes/<scene>.ts
+
+import stDiet from "../assets/previews/simple-track/Diet_Home.png";
+import stGym from "../assets/previews/simple-track/Gym_Home.png";
+import stMedia from "../assets/previews/simple-track/Media_Home.png";
+import stWeight from "../assets/previews/simple-track/Weight_Log.png";
 
 export type SceneId = "carousel" | "wip" | "droste" | "cicd" | "vpsm" | "jtask";
 
@@ -20,7 +26,8 @@ export interface Project {
   href: string;
   linkLabel: string;
   scene: SceneId;
-  images?: string[];
+  /** Screenshots, imported from src/assets (see PREVIEW in index.astro for the size they're built at) */
+  images?: ImageMetadata[];
 }
 
 export const projects: Project[] = [
@@ -32,7 +39,7 @@ export const projects: Project[] = [
     href: "https://github.com/jackgraver/simple-track",
     linkLabel: "github",
     scene: "carousel",
-    images: ["/previews/simple-track/Diet_Home.png", "/previews/simple-track/Gym_Home.png", "/previews/simple-track/Media_Home.png", "/previews/simple-track/Weight_Log.png"],
+    images: [stGym, stDiet, stMedia, stWeight],
   },
   {
     name: "portfolio",

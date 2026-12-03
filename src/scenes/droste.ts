@@ -1,7 +1,8 @@
 // portfolio scene: the site within the site. The stage shows a live copy of the page as it stands
 // (stage closed), and after a beat the whole page zooms into it. When the copy fills the screen it
 // *is* the page: the zoom drops away and the stage closes in the same frame, so what's left is the
-// real page, exactly where it was, and everything works as before.
+// real page, exactly where it was, and everything works as before. With the pointer still resting on
+// the row, the stage opens again as for a fresh hover, so the dive repeats for as long as it stays.
 //
 // The copy is the page scaled by s into the stage, its corner at o. Scaling the page by 1/s about
 // the fixed point of that map (o / (1 - s)) carries the copy exactly onto the screen. The zoom eases

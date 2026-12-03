@@ -3,12 +3,19 @@ import "@fontsource/instrument-serif";
 import "@fontsource-variable/jetbrains-mono";
 import NavArrow from "../components/NavArrow.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
+import { getImage } from "astro:assets";
 import { projects } from "../data/projects";
 import GithubCard from "../components/GithubCard.astro";
 import ProjectPreview from "../components/ProjectPreview.astro";
 import ProjectStage from "../components/ProjectStage.astro";
 import AnalyticsNotice from "../components/AnalyticsNotice.astro";
 import StatsPanel from "../components/StatsPanel.astro";
+
+// Project screenshots, built as WebP at twice the stage's widest (520px) for sharp retina display
+const PREVIEW = { width: 1040, format: "webp", quality: 80 } as const;
+const previews = await Promise.all(
+  projects.map(async (p) => (await Promise.all((p.images ?? []).map((src) => getImage({ src, ...PREVIEW })))).map((i) => i.src)),
+);
 
 // Analytics event name for a project, e.g. "And-Tree model" -> "and-tree-model" (see src/scripts/analytics.ts)
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -178,7 +185,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
                     data-scene={p.scene}
                     data-desc={p.desc}
                     data-stack={p.stack.join(" · ")}
-                    data-images={(p.images ?? []).join(" ")}
+                    data-images={previews[i].join(" ")}
                   >
                     <span class="idx">{String(i + 1).padStart(2, "0")}</span>
                     <span class="txt">
@@ -429,6 +436,10 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   const WHEEL_QUIET_MS = 160; // pause that counts as inertia having ended after a slide
   const SLIDE_MS = 900; // matches the transition duration
   let wheelX = 0, wheelY = 0, wheelLast = 0, wheelLockedUntil = 0, wheelLocked = false;
+  // Projects side: down past the end of the list reveals stats, but only from a gesture that starts at
+  // the end, so the momentum of scrolling through the list can't carry on into the stats screen
+  let listEndArmed = false;
+  const atListEnd = () => projectsPanel.scrollTop + projectsPanel.clientHeight >= projectsPanel.scrollHeight - 2;
   addEventListener("wheel", (e) => {
     if (e.ctrlKey) return; // pinch-zoom
     const now = performance.now();
@@ -443,8 +454,14 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
       if (now < wheelLockedUntil || !quiet) return;
       wheelLocked = false;
     }
-    if (now - wheelLast > WHEEL_RESET_MS) wheelX = wheelY = 0;
+    const gap = now - wheelLast;
+    if (gap > WHEEL_RESET_MS) wheelX = wheelY = 0;
     wheelLast = now;
+    if (trackEl.classList.contains("show-projects") && !deck.classList.contains("show-stats") && dy > 0 && Math.abs(dy) >= Math.abs(dx)) {
+      if (!atListEnd()) { listEndArmed = false; wheelY = 0; }
+      else if (!listEndArmed && gap > WHEEL_QUIET_MS) listEndArmed = true;
+      if (!listEndArmed) return;
+    }
     wheelX += dx; wheelY += dy;
 
     const horizontal = Math.abs(wheelX) > Math.abs(wheelY);
@@ -460,9 +477,9 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     } else if (horizontal) {
       if (delta > 0 && !onProjects) { go(true); moved = true; }
       else if (delta < 0 && onProjects) { go(false); moved = true; }
-    } else if (delta > 0 && !onProjects) {
-      // Down from the intro reveals stats; on the projects side vertical wheel scrolls the list instead
-      showStats(true); moved = true;
+    } else if (delta > 0 && (!onProjects || listEndArmed)) {
+      // Down reveals stats: from the intro at once, from the projects side once the list is at its end
+      showStats(true); moved = true; listEndArmed = false;
     }
     wheelX = wheelY = 0;
     if (moved) { wheelLocked = true; wheelLockedUntil = now + SLIDE_MS; }
