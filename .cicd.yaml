@@ -1,7 +1,6 @@
-# portfolio: checks only. The site deploys through GitHub Pages (.github/workflows/deploy.yml)
-# on every push to main, and the stats Worker deploys with `npm run deploy` in worker/
-# (wrangler). j-cicd's deploy stage only ships images or files through its agent, so it
-# has no deploy: here; these steps gate `j-cicd merge` and `j-cicd check`.
+# portfolio: the site deploys through GitHub Pages (.github/workflows/deploy.yml) on every
+# push to main. j-cicd deploys the stats Worker with wrangler (a command deploy: no agent),
+# using this machine's wrangler login, and its steps gate `j-cicd merge` and `j-cicd check`.
 name: portfolio
 branch: main
 steps:
@@ -10,3 +9,14 @@ steps:
   - name: worker-bundle
     dir: worker
     run: npm ci --no-audit --no-fund && npx wrangler deploy --dry-run --outdir dist
+deploy:
+  dir: worker
+  # worker-bundle already installed worker/node_modules in this checkout.
+  run: npx wrangler deploy --tag "$J_CICD_REVISION" --message "j-cicd $J_CICD_REVISION"
+  # Runs in a fresh checkout, so it installs wrangler first. Reverts to the previous
+  # Worker version; running it again goes back to the one before that, not forward.
+  rollback: npm ci --no-audit --no-fund && npx wrangler rollback --yes --message "j-cicd rollback"
+  timeout: 5m
+  verify:
+    - url: https://jackgraver-stats.jackhgraver.workers.dev/stats
+      expect_status: 200
