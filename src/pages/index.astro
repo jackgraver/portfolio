@@ -485,6 +485,50 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     if (moved) { wheelLocked = true; wheelLockedUntil = now + SLIDE_MS; }
   }, { passive: true });
 
+  // Touch: the same moves as the wheel, decided once the finger lifts. Vertical moves only count from a
+  // touch that began with its screen already at the relevant edge, so a swipe that scrolls the list or
+  // the stats to their end never carries on into a slide.
+  const SWIPE_MIN = 60; // px along the dominant axis
+  const SWIPE_RATIO = 1.5; // dominant axis must beat the other by this much, so diagonal scrolls don't count
+  let touchStart: { x: number; y: number; t: number; listEnd: boolean; statsTop: boolean; ignore: boolean } | null = null;
+  const scrollsSideways = (el: Element | null) => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      const ox = getComputedStyle(el).overflowX;
+      if ((ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth) return true;
+    }
+    return false;
+  };
+  addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { touchStart = null; return; }
+    const t = e.touches[0];
+    touchStart = {
+      x: t.clientX, y: t.clientY, t: performance.now(),
+      listEnd: atListEnd(), statsTop: statsScreen.scrollTop <= 0,
+      ignore: scrollsSideways(e.target as Element),
+    };
+  }, { passive: true });
+  addEventListener("touchend", (e) => {
+    const start = touchStart;
+    touchStart = null;
+    if (!start || e.touches.length > 0 || performance.now() - start.t > 1000) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x, dy = t.clientY - start.y;
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    const horizontal = ax > ay * SWIPE_RATIO && ax >= SWIPE_MIN;
+    const vertical = ay > ax * SWIPE_RATIO && ay >= SWIPE_MIN;
+    const onStats = deck.classList.contains("show-stats");
+    const onProjects = trackEl.classList.contains("show-projects");
+    if (onStats) {
+      if (vertical && dy > 0 && start.statsTop) showStats(false);
+    } else if (horizontal && !start.ignore) {
+      if (dx < 0 && !onProjects) go(true);
+      else if (dx > 0 && onProjects) go(false);
+    } else if (vertical && dy < 0 && (!onProjects || start.listEnd)) {
+      showStats(true);
+    }
+  }, { passive: true });
+  addEventListener("touchcancel", () => (touchStart = null));
+
   if (location.hash === "#projects") {
     // Reloaded on the projects side (the inline head script already positioned the track).
     next.classList.add("ready");
