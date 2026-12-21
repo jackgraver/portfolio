@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 export async function openProjects(page: Page) {
-  // Project links lead to GitHub: answer them locally so a test can see the navigation
+  // Stub GitHub so following a project link stays offline
   await page.route("https://github.com/**", (r) => r.fulfill({ body: "github" }));
   await page.goto("/#projects");
   await expect(page.locator("#projects-panel")).not.toHaveAttribute("inert");

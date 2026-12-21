@@ -1,14 +1,7 @@
-// Projects panel: the list on the left, the stage (src/components/ProjectStage.astro) beside it.
-//
-// Desktop: the stage appears while a row is hovered or focused, playing that row's scene from the
-// start, and hides shortly after the pointer leaves the row. On the way from a row to the stage (to
-// click its repo link) a safe triangle keeps it open and stops the rows crossed from taking over.
-// Clicking a row follows its link.
-// Narrow screens / touch: tapping a row opens the stage under it, tapping it again or anywhere else
-// closes it. The project opens only from the row's "↗" link or the stage's repo link; Enter on a
-// focused row still follows its link.
-// Scenes run only while the projects panel is on screen and the tab is visible; the animated ones
-// (and GSAP with them) load on first use, so the landing page doesn't pay for them.
+// Projects panel: the row list and its preview stage (src/components/ProjectStage.astro).
+// Desktop: hovering or focusing a row previews it, clicking follows its link.
+// Mobile: tapping a row toggles its preview; only the row's "↗" or the stage's repo link opens it.
+// Scenes (and GSAP) load on first use, so the landing page doesn't pay for them.
 
 import { track } from "./analytics";
 import { SCENE_W, type SceneFactory, type SceneHandle, type SceneHost } from "../scenes/types";
@@ -34,7 +27,7 @@ const stackEl = document.getElementById("st-stack")!;
 const descEl = document.getElementById("st-desc")!;
 const rows = [...document.querySelectorAll<HTMLAnchorElement>(".row[data-scene]")];
 
-const narrow = matchMedia("(max-width: 860px), (hover: none)");
+const mobile = matchMedia("(max-width: 860px), (hover: none)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const visible = () => !panel.inert && !document.hidden;
 
@@ -60,21 +53,21 @@ function unmount() {
   root.replaceChildren();
 }
 
-// The stage's side of a scene that reaches past its box (the portfolio scene zooms the whole page)
-let locked = false; // a scene is moving the page: the pointer is ignored and the stage stays open
-let pointer = { x: -1, y: -1 }; // last known pointer position (desktop)
+// For a scene that reaches past the stage (the portfolio scene zooms the whole page)
+let locked = false; // the scene is moving the page: input is ignored and the stage stays open
+let pointer = { x: -1, y: -1 }; // tracked on desktop only
 const host: SceneHost = {
-  get compact() { return narrow.matches; },
+  get compact() { return mobile.matches; },
   lock(on) { locked = on; document.documentElement.classList.toggle("scene-lock", on); },
   finish() {
     const row = current;
     stage.classList.add("snap"); // no fade: the stage must be gone in the very frame the zoom ends
     hide(true);
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("snap")));
-    // Tapped open, or still resting on the row: open it again, as a fresh hover would, so the dive repeats forever
+    // Loop the dive while the row is still tapped open or hovered
     hoverTimer = window.setTimeout(() => {
       const under = document.elementFromPoint(pointer.x, pointer.y);
-      if (!open && row && (narrow.matches || (under && row.contains(under)))) show(row);
+      if (!open && row && (mobile.matches || (under && row.contains(under)))) show(row);
     }, HOVER_DELAY);
   },
 };
@@ -92,7 +85,7 @@ async function mount(row: HTMLAnchorElement) {
 }
 
 function place(row: HTMLAnchorElement) {
-  if (narrow.matches) row.parentElement!.append(stage); // under the row, inside its <li>
+  if (mobile.matches) row.parentElement!.append(stage); // under the row, inside its <li>
   else if (stage.parentElement !== stageCol) stageCol.append(stage);
 }
 
@@ -151,12 +144,10 @@ function inTriangle(x: number, y: number) {
   return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
 }
 
-// Each mode gets only its own listeners, swapped when the media query flips. A tap also fires the
-// mouse events, and on Android focuses the row, so desktop listeners left attached would undo it.
+// Only the current mode's listeners are attached: a tap also fires mouse events (and on Android
+// focuses the row), which the desktop listeners would act on.
 let hoverTimer = 0;
 
-// Desktop. While closed: a row opens the stage after HOVER_DELAY. While open, every pointer move is
-// sorted here: on the open row, on the stage, inside the triangle, on another row, or elsewhere.
 function desktopInput(signal: AbortSignal) {
   const on = { signal };
   document.addEventListener("mousemove", (e) => {
@@ -168,7 +159,6 @@ function desktopInput(signal: AbortSignal) {
     if (stage.contains(t)) { cancelAim(); keep(); return; }
     if (inTriangle(e.clientX, e.clientY)) {
       keep();
-      // Crossing a row on the way: hand over only if the pointer settles on it
       if (row) {
         aimRow = row;
         clearTimeout(aimTimer);
@@ -191,15 +181,14 @@ function desktopInput(signal: AbortSignal) {
     row.addEventListener("focus", () => { if (!locked) show(row); }, on);
     row.addEventListener("blur", (e) => { if (!locked && !stage.contains(e.relatedTarget as Node)) hideSoon(); }, on);
   });
-  // Leaving the window altogether
   document.documentElement.addEventListener("mouseleave", () => { clearTimeout(hoverTimer); hideSoon(); }, on);
   repoEl.addEventListener("blur", (e) => { if (!locked && !rows.includes(e.relatedTarget as HTMLAnchorElement)) hideSoon(); }, on);
 }
 
-function touchInput(signal: AbortSignal) {
+function mobileInput(signal: AbortSignal) {
   const on = { signal };
   rows.forEach((row) => row.addEventListener("click", (e) => {
-    if (e.detail === 0 || (e.target as Element).closest(".go")) return; // keyboard, or the link itself
+    if (e.detail === 0 || (e.target as Element).closest(".go")) return; // Enter, or the ↗ link
     e.preventDefault();
     if (open && row === current) hide();
     else show(row);
@@ -214,10 +203,10 @@ let input = new AbortController();
 function bindInput() {
   input.abort();
   input = new AbortController();
-  (narrow.matches ? touchInput : desktopInput)(input.signal);
+  (mobile.matches ? mobileInput : desktopInput)(input.signal);
 }
 bindInput();
-narrow.addEventListener("change", () => { clearTimeout(hoverTimer); hide(); bindInput(); });
+mobile.addEventListener("change", () => { clearTimeout(hoverTimer); hide(); bindInput(); });
 
 // Pause while the panel is slid away (go() in index.astro marks it inert) or the tab is hidden
 function sync() {
