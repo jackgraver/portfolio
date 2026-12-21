@@ -4,3 +4,5 @@ dist
 .env
 
 .claude/worktrees/
+test-results/
+playwright-report/
