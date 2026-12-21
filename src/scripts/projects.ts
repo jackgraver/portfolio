@@ -4,9 +4,9 @@
 // start, and hides shortly after the pointer leaves the row. On the way from a row to the stage (to
 // click its repo link) a safe triangle keeps it open and stops the rows crossed from taking over.
 // Clicking a row follows its link.
-// Narrow screens / touch: tapping a row opens the stage under it, tapping it again closes it, and
-// tapping anywhere else closes it too. The project opens only from the row's "↗" link or the stage's
-// repo link. Keyboard Enter on a row still follows its link.
+// Narrow screens / touch: tapping a row opens the stage under it, tapping it again or anywhere else
+// closes it. The project opens only from the row's "↗" link or the stage's repo link; Enter on a
+// focused row still follows its link.
 // Scenes run only while the projects panel is on screen and the tab is visible; the animated ones
 // (and GSAP with them) load on first use, so the landing page doesn't pay for them.
 
@@ -40,7 +40,6 @@ const visible = () => !panel.inert && !document.hidden;
 
 let current: HTMLAnchorElement | null = null; // the row the stage shows (or last showed)
 let open = false;
-let pinned = false; // opened by a tap (narrow / touch): stays until tapped shut
 let scene: SceneHandle | null = null;
 let token = 0; // bumps on every mount/unmount, so a scene that finishes loading too late is dropped
 
@@ -69,14 +68,13 @@ const host: SceneHost = {
   lock(on) { locked = on; document.documentElement.classList.toggle("scene-lock", on); },
   finish() {
     const row = current;
-    const wasPinned = pinned;
     stage.classList.add("snap"); // no fade: the stage must be gone in the very frame the zoom ends
     hide(true);
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("snap")));
-    // Pinned, or still resting on the row: open it again, as a fresh hover would, so the dive repeats forever
+    // Tapped open, or still resting on the row: open it again, as a fresh hover would, so the dive repeats forever
     hoverTimer = window.setTimeout(() => {
       const under = document.elementFromPoint(pointer.x, pointer.y);
-      if (!open && row && (wasPinned || (under && row.contains(under)))) { show(row); pinned = wasPinned; }
+      if (!open && row && (narrow.matches || (under && row.contains(under)))) show(row);
     }, HOVER_DELAY);
   },
 };
@@ -123,7 +121,6 @@ function hide(now = false) {
   cancelAim();
   if (!open) return;
   open = false;
-  pinned = false;
   stage.classList.remove("on");
   current?.classList.remove("sel");
   // Let the fade-out finish before the scene goes away
@@ -132,7 +129,7 @@ function hide(now = false) {
   else setTimeout(() => { if (!open && id === token) unmount(); }, 200);
 }
 /** Hide after HIDE_DELAY, unless something keeps it open first. A pending hide isn't pushed back. */
-const hideSoon = () => { if (!hideTimer && !locked && !pinned) hideTimer = window.setTimeout(hide, HIDE_DELAY); };
+const hideSoon = () => { if (!hideTimer && !locked) hideTimer = window.setTimeout(hide, HIDE_DELAY); };
 const keep = () => { clearTimeout(hideTimer); hideTimer = 0; };
 
 // Safe triangle: from where the pointer last was on the open row to the stage's near edge. While the
@@ -154,56 +151,73 @@ function inTriangle(x: number, y: number) {
   return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
 }
 
-// Desktop pointer. While closed: a row opens the stage after HOVER_DELAY. While open, every move is
-// sorted here: on the open row, on the stage, inside the triangle, on another row, or elsewhere.
+// Each mode gets only its own listeners, swapped when the media query flips. A tap also fires the
+// mouse events, and on Android focuses the row, so desktop listeners left attached would undo it.
 let hoverTimer = 0;
-document.addEventListener("mousemove", (e) => {
-  pointer = { x: e.clientX, y: e.clientY };
-  if (narrow.matches || locked) return;
-  const t = e.target as Element;
-  const row = t.closest?.<HTMLAnchorElement>(".row[data-scene]") ?? null;
-  if (!open) return;
-  if (row && row === current) { apex = { x: e.clientX, y: e.clientY }; cancelAim(); keep(); return; }
-  if (stage.contains(t)) { cancelAim(); keep(); return; }
-  if (inTriangle(e.clientX, e.clientY)) {
-    keep();
-    // Crossing a row on the way: hand over only if the pointer settles on it
-    if (row) {
-      aimRow = row;
-      clearTimeout(aimTimer);
-      aimTimer = window.setTimeout(() => { const r = aimRow; cancelAim(); if (r?.matches(":hover")) show(r); }, AIM_IDLE);
-    } else cancelAim();
-    return;
-  }
-  cancelAim();
-  if (row) show(row);
-  else hideSoon();
-});
-rows.forEach((row) => {
-  row.addEventListener("mouseenter", (e) => {
-    if (narrow.matches || locked || open) return;
-    clearTimeout(hoverTimer);
-    apex = { x: e.clientX, y: e.clientY };
-    hoverTimer = window.setTimeout(() => show(row), HOVER_DELAY);
+
+// Desktop. While closed: a row opens the stage after HOVER_DELAY. While open, every pointer move is
+// sorted here: on the open row, on the stage, inside the triangle, on another row, or elsewhere.
+function desktopInput(signal: AbortSignal) {
+  const on = { signal };
+  document.addEventListener("mousemove", (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    if (locked || !open) return;
+    const t = e.target as Element;
+    const row = t.closest?.<HTMLAnchorElement>(".row[data-scene]") ?? null;
+    if (row && row === current) { apex = { x: e.clientX, y: e.clientY }; cancelAim(); keep(); return; }
+    if (stage.contains(t)) { cancelAim(); keep(); return; }
+    if (inTriangle(e.clientX, e.clientY)) {
+      keep();
+      // Crossing a row on the way: hand over only if the pointer settles on it
+      if (row) {
+        aimRow = row;
+        clearTimeout(aimTimer);
+        aimTimer = window.setTimeout(() => { const r = aimRow; cancelAim(); if (r?.matches(":hover")) show(r); }, AIM_IDLE);
+      } else cancelAim();
+      return;
+    }
+    cancelAim();
+    if (row) show(row);
+    else hideSoon();
+  }, on);
+  rows.forEach((row) => {
+    row.addEventListener("mouseenter", (e) => {
+      if (locked || open) return;
+      clearTimeout(hoverTimer);
+      apex = { x: e.clientX, y: e.clientY };
+      hoverTimer = window.setTimeout(() => show(row), HOVER_DELAY);
+    }, on);
+    row.addEventListener("mouseleave", () => { if (!open) clearTimeout(hoverTimer); }, on);
+    row.addEventListener("focus", () => { if (!locked) show(row); }, on);
+    row.addEventListener("blur", (e) => { if (!locked && !stage.contains(e.relatedTarget as Node)) hideSoon(); }, on);
   });
-  row.addEventListener("mouseleave", () => { if (!narrow.matches && !open) clearTimeout(hoverTimer); });
-  row.addEventListener("focus", () => { if (!locked && !pinned) show(row); });
-  row.addEventListener("blur", (e) => { if (!locked && !stage.contains(e.relatedTarget as Node)) hideSoon(); });
-  row.addEventListener("click", (e) => {
-    if (!narrow.matches || e.detail === 0 || (e.target as Element).closest(".go")) return; // desktop, keyboard, or the link itself
+  // Leaving the window altogether
+  document.documentElement.addEventListener("mouseleave", () => { clearTimeout(hoverTimer); hideSoon(); }, on);
+  repoEl.addEventListener("blur", (e) => { if (!locked && !rows.includes(e.relatedTarget as HTMLAnchorElement)) hideSoon(); }, on);
+}
+
+function touchInput(signal: AbortSignal) {
+  const on = { signal };
+  rows.forEach((row) => row.addEventListener("click", (e) => {
+    if (e.detail === 0 || (e.target as Element).closest(".go")) return; // keyboard, or the link itself
     e.preventDefault();
-    if (open && row === current && pinned) hide();
-    else { show(row); pinned = true; }
-  });
-});
-document.addEventListener("click", (e) => {
-  const t = e.target as Element;
-  if (pinned && !locked && !stage.contains(t) && !t.closest?.(".row[data-scene]")) hide();
-});
-// Leaving the window altogether
-document.documentElement.addEventListener("mouseleave", () => { if (!narrow.matches) { clearTimeout(hoverTimer); hideSoon(); } });
-repoEl.addEventListener("blur", (e) => { if (!locked && !rows.includes(e.relatedTarget as HTMLAnchorElement)) hideSoon(); });
-narrow.addEventListener("change", () => hide());
+    if (open && row === current) hide();
+    else show(row);
+  }, on));
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    if (open && !locked && !stage.contains(t) && !t.closest?.(".row[data-scene]")) hide();
+  }, on);
+}
+
+let input = new AbortController();
+function bindInput() {
+  input.abort();
+  input = new AbortController();
+  (narrow.matches ? touchInput : desktopInput)(input.signal);
+}
+bindInput();
+narrow.addEventListener("change", () => { clearTimeout(hoverTimer); hide(); bindInput(); });
 
 // Pause while the panel is slid away (go() in index.astro marks it inert) or the tab is hidden
 function sync() {
