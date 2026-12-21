@@ -5,21 +5,21 @@
   font-weight: 400;
   font-display: swap;
   src: url(../assets/fonts/mono-400.woff2) format("woff2");
-  unicode-range: U+0020-007E, U+00B7, U+2013-2014, U+2018-201D, U+2022, U+2026, U+203A, U+2191, U+2193;
+  unicode-range: U+0020-007E, U+00AF-00B0, U+00B7, U+2013-2014, U+2018-201D, U+2022, U+2026, U+203A, U+2191, U+2193;
 }
 @font-face {
   font-family: "JetBrains Mono Variable";
   font-weight: 400;
   font-display: swap;
   src: url(../assets/fonts/mono-400-latin1.woff2) format("woff2");
-  unicode-range: U+00A0-00B6, U+00B8-00FF;
+  unicode-range: U+00A0-00AE, U+00B1-00B6, U+00B8-00FF;
 }
 @font-face {
   font-family: "JetBrains Mono Variable";
   font-weight: 700;
   font-display: swap;
   src: url(../assets/fonts/mono-700.woff2) format("woff2");
-  unicode-range: U+0020-007E, U+00B7, U+2013-2014, U+2018-201D, U+2022, U+2026, U+203A, U+2191, U+2193;
+  unicode-range: U+0020-007E, U+00AF-00B0, U+00B7, U+2013-2014, U+2018-201D, U+2022, U+2026, U+203A, U+2191, U+2193;
 }
 @font-face {
   font-family: "Instrument Serif";
