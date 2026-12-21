@@ -55,7 +55,7 @@ function unmount() {
 
 // For a scene that reaches past the stage (the portfolio scene zooms the whole page)
 let locked = false; // the scene is moving the page: input is ignored and the stage stays open
-let pointer = { x: -1, y: -1 }; // tracked on desktop only
+const pointer = { x: -1, y: -1 }; // tracked on desktop only
 const host: SceneHost = {
   get compact() { return mobile.matches; },
   lock(on) { locked = on; document.documentElement.classList.toggle("scene-lock", on); },
@@ -96,6 +96,7 @@ function show(row: HTMLAnchorElement) {
   current?.classList.remove("sel");
   current = row;
   row.classList.add("sel");
+  resetStageRect();
   repoEl.textContent = `jackgraver/${row.dataset.title}`;
   repoEl.href = row.href;
   stackEl.textContent = row.dataset.stack ?? "";
@@ -134,9 +135,15 @@ let apex: { x: number; y: number } | null = null;
 let aimRow: HTMLAnchorElement | null = null;
 let aimTimer = 0;
 function cancelAim() { clearTimeout(aimTimer); aimTimer = 0; aimRow = null; }
+// Cached: reading it on every mousemove would force a layout while the scene animates
+let stageRect: DOMRect | null = null;
+const resetStageRect = () => { stageRect = null; };
+addEventListener("resize", resetStageRect, { passive: true });
+panel.addEventListener("scroll", resetStageRect, { passive: true });
+stage.addEventListener("transitionend", resetStageRect);
 function inTriangle(x: number, y: number) {
   if (!apex) return false;
-  const r = stage.getBoundingClientRect();
+  const r = (stageRect ??= stage.getBoundingClientRect());
   const ax = apex.x, ay = apex.y, bx = r.left, by = r.top - AIM_PAD, cx = r.left, cy = r.bottom + AIM_PAD;
   if (x < ax || x > bx) return false;
   const side = (px: number, py: number, qx: number, qy: number) => (qx - px) * (y - py) - (qy - py) * (x - px);
@@ -151,11 +158,11 @@ let hoverTimer = 0;
 function desktopInput(signal: AbortSignal) {
   const on = { signal };
   document.addEventListener("mousemove", (e) => {
-    pointer = { x: e.clientX, y: e.clientY };
+    pointer.x = e.clientX; pointer.y = e.clientY;
     if (locked || !open) return;
     const t = e.target as Element;
     const row = t.closest?.<HTMLAnchorElement>(".row[data-scene]") ?? null;
-    if (row && row === current) { apex = { x: e.clientX, y: e.clientY }; cancelAim(); keep(); return; }
+    if (row && row === current) { apex ??= { x: 0, y: 0 }; apex.x = e.clientX; apex.y = e.clientY; cancelAim(); keep(); return; }
     if (stage.contains(t)) { cancelAim(); keep(); return; }
     if (inTriangle(e.clientX, e.clientY)) {
       keep();
