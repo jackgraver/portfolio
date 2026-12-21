@@ -2,8 +2,9 @@
 // isn't 3:2); the dots under it show where you are, and hovering the stage holds the current one
 // (prev/next arrows and the dots switch by hand). Without screenshots it cycles striped placeholders.
 
-import { html, type SceneFactory } from "./types";
-import "./carousel.css";
+import { html, picture, type SceneFactory, addStyles } from "./types";
+import carouselCss from "./carousel.css?inline";
+addStyles("carousel", carouselCss);
 
 const HOLD = 3600; // ms each screenshot stays up
 const PLACEHOLDERS = 3;
@@ -14,7 +15,7 @@ const make: SceneFactory = (root, { reduced, title, images }) => {
   const el = html(`
     <div class="cr${reduced ? " still" : ""}">
       ${Array.from({ length: n }, (_, i) => shots
-        ? `<div class="cr-slide"><img src="${shots[i]}" alt="" decoding="async"></div>`
+        ? `<div class="cr-slide">${picture(shots[i])}</div>`
         : `<div class="cr-slide ph"><div>${title}<small>screenshot ${i + 1} of ${n} · soon</small></div></div>`).join("")}
       ${n > 1 ? `
         <button class="cr-arrow prev" tabindex="-1" aria-hidden="true"></button>

@@ -1,9 +1,11 @@
 ---
-import "@fontsource/instrument-serif";
-import "@fontsource-variable/jetbrains-mono";
+import "../styles/fonts.css";
+import monoFont from "../assets/fonts/mono-400.woff2?url";
+import serifFont from "../assets/fonts/serif.woff2?url";
 import NavArrow from "../components/NavArrow.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { getImage } from "astro:assets";
+import datavisorJpg from "../assets/previews/datavisor.jpg";
 import { projects } from "../data/projects";
 import GithubCard from "../components/GithubCard.astro";
 import ProjectPreview from "../components/ProjectPreview.astro";
@@ -11,11 +13,14 @@ import ProjectStage from "../components/ProjectStage.astro";
 import AnalyticsNotice from "../components/AnalyticsNotice.astro";
 import StatsPanel from "../components/StatsPanel.astro";
 
-// Project screenshots, built as WebP at twice the stage's widest (520px) for sharp retina display
-const PREVIEW = { width: 1040, format: "webp", quality: 80 } as const;
+// Project screenshots as AVIF and WebP srcsets, up to twice the stage's widest (520px) for retina
+const shot = async (src: ImageMetadata, format: "avif" | "webp") =>
+  (await Promise.all([520, 1040].map(async (w) => `${(await getImage({ src, width: w, format, quality: format === "avif" ? 55 : 80 })).src} ${w}w`))).join(", ");
 const previews = await Promise.all(
-  projects.map(async (p) => (await Promise.all((p.images ?? []).map((src) => getImage({ src, ...PREVIEW })))).map((i) => i.src)),
+  projects.map((p) => Promise.all((p.images ?? []).map(async (src) => ({ avif: await shot(src, "avif"), webp: await shot(src, "webp") })))),
 );
+// The hover card is 320px wide
+const datavisorShot = (await getImage({ src: datavisorJpg, width: 640, format: "webp", quality: 75 })).src;
 
 // Analytics event name for a project, e.g. "And-Tree model" -> "and-tree-model" (see src/scripts/analytics.ts)
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -105,6 +110,8 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={monoFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
     <!-- Apply the saved (or system) theme before first paint to avoid a flash -->
     <script is:inline>
       try {
@@ -142,7 +149,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
                 data-track="click:datavisor"
                 data-name="DataVisor"
                 data-stack="datavisor.com"
-                data-image="/previews/datavisor.jpg"
+                data-image={datavisorShot}
                 ><span class="t">DataVisor</span><span class="arr" aria-hidden="true">↗</span></a
               ><button class="role-toggle" id="role-toggle" type="button" data-track="open:role" aria-expanded="false" aria-controls="role">since 2025</button>
             </p>
@@ -185,7 +192,7 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
                     data-scene={p.scene}
                     data-desc={p.desc}
                     data-stack={p.stack.join(" · ")}
-                    data-images={previews[i].join(" ")}
+                    data-images={previews[i].length ? JSON.stringify(previews[i]) : undefined}
                   >
                     <span class="idx">{String(i + 1).padStart(2, "0")}</span>
                     <span class="txt">
@@ -418,7 +425,9 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     if (on) { track("panel:stats"); loadStats(); statsScreen.scrollTop = 0; }
     (on ? document.getElementById("stats-back")! : document.getElementById("see-stats")!).focus({ preventScroll: true });
   }
-  document.getElementById("see-stats")?.addEventListener("click", () => showStats(true));
+  const seeStats = document.getElementById("see-stats");
+  seeStats?.addEventListener("click", () => showStats(true));
+  for (const type of ["pointerenter", "focus", "touchstart"]) seeStats?.addEventListener(type, () => loadStats(), { once: true, passive: true });
   document.getElementById("stats-back")!.addEventListener("click", () => showStats(false));
   next.addEventListener("click", () => go(true));
   back.addEventListener("click", () => go(false));
@@ -571,10 +580,13 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
     });
   });
 
-  // Hover cards (project preview and GitHub card), including their touch behaviour
-  import "../scripts/hover-cards";
-  import "../scripts/role";
-  import "../scripts/projects";
+  // Not needed for first paint: loaded on the first input or when idle (at once on a #projects reload)
+  let extras: Promise<unknown> | undefined;
+  const loadExtras = () => (extras ??= Promise.all([import("../scripts/hover-cards"), import("../scripts/role"), import("../scripts/projects")]));
+  if (location.hash === "#projects") loadExtras();
+  for (const type of ["pointermove", "pointerdown", "touchstart", "keydown", "focusin", "wheel"]) addEventListener(type, loadExtras, { once: true, passive: true });
+  if (window.requestIdleCallback) requestIdleCallback(loadExtras, { timeout: 1500 });
+  else setTimeout(loadExtras, 300);
 
   // ---------------------------------------------------------------------------------------------
   // ASCII sphere: slow rotation + stipple falloff around the text block.

@@ -94,9 +94,13 @@ const pvName = document.getElementById("pv-name")!;
 const pvStack = document.getElementById("pv-stack")!;
 const projectCard = follower(pv);
 
-// Preload preview images so the card is instant on first hover
+// Fetched on intent (pointer nearing the trigger, focus, touch) so visits that never hover don't pay for it
 document.querySelectorAll<HTMLElement>("[data-image]").forEach((el) => {
-  if (el.dataset.image) new Image().src = el.dataset.image;
+  const fetchShot = () => { new Image().src = el.dataset.image!; };
+  const opts = { once: true, passive: true };
+  (el.closest(".intro") ?? el).addEventListener("pointerenter", fetchShot, opts);
+  el.addEventListener("focus", fetchShot, opts);
+  el.addEventListener("touchstart", fetchShot, opts);
 });
 
 function fillProject(row: HTMLAnchorElement) {
@@ -121,6 +125,42 @@ document.querySelectorAll<HTMLAnchorElement>("[data-name]").forEach((row) =>
 );
 
 // --- GitHub card --------------------------------------------------------------------------------
+interface GhData { first: string | null; days: [number, number][]; byDay: Record<string, [string, number][]>; byLang: Record<string, [string, number][]> }
+
+// Same intent signals as the preview images; the data comes from src/pages/gh.json.ts
+function loadGhData(link: HTMLElement | null, done: (d: GhData) => void) {
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    fetch("/gh.json").then((r) => r.json()).then(done).catch(() => {});
+  };
+  const opts = { passive: true };
+  (link?.closest(".intro") ?? link)?.addEventListener("pointerenter", start, opts);
+  link?.addEventListener("focus", start, opts);
+  link?.addEventListener("touchstart", start, opts);
+}
+
+const dayLabel = (iso: string) =>
+  new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const cellText = (n: number, iso: string) => `${n ? `${n} contribution${n === 1 ? "" : "s"}` : "No contributions"} · ${dayLabel(iso)}`;
+
+/** Sunday-start week columns: blanks pad the first week, then one cell per day from `first`. */
+function heatCells(first: string | null, days: [number, number][]) {
+  const frag = document.createDocumentFragment();
+  if (!first) return frag;
+  const t0 = Date.parse(first + "T00:00:00Z");
+  for (let i = new Date(t0).getUTCDay(); i > 0; i--) frag.append(Object.assign(document.createElement("i"), { className: "blank" }));
+  days.forEach(([n, level], i) => {
+    const iso = new Date(t0 + i * 864e5).toISOString().slice(0, 10);
+    const c = document.createElement("i");
+    c.className = `l${level}`;
+    Object.assign(c.dataset, { d: iso, n: String(n), t: cellText(n, iso) });
+    frag.append(c);
+  });
+  return frag;
+}
+
 // Hovering a day reads it out in the caption, and clicking a day
 // opens that day on GitHub (streaks and the profile are plain links).
 const ghEl = document.getElementById("gh-card");
@@ -129,10 +169,11 @@ let resetGh = () => {};
 let readLang = (_el: HTMLElement) => {};
 if (ghEl) {
   const ghLink = document.querySelector<HTMLElement>("[data-gh]");
-  if (ghLink) bindTrigger(ghLink, follower(ghEl), () => count("hover:github-graph"));
+  const read = ghEl.querySelector<HTMLElement>("#gh-read")!;
+  const caption = () => { read.textContent ||= read.dataset.default!; };
+  if (ghLink) bindTrigger(ghLink, follower(ghEl), () => { caption(); count("hover:github-graph"); });
 
   const heat = ghEl.querySelector<HTMLElement>(".heat")!;
-  const read = ghEl.querySelector<HTMLElement>("#gh-read")!;
   const closest = (e: Event) => (e.target as Element).closest<HTMLElement>("[data-d]");
 
   // Below the heatmap: the language breakdown, or (while a day is hovered) the projects worked on that day.
@@ -142,8 +183,12 @@ if (ghEl) {
   const dayEl = ghEl.querySelector<HTMLElement>("#gh-day")!;
   const langOut = ghEl.querySelector<HTMLElement>("#gh-lang-detail")!;
   const langsEl = ghEl.querySelector<HTMLElement>(".langs")!;
-  const byLang: Record<string, [string, number][]> = JSON.parse(document.getElementById("gh-langs")?.textContent || "{}");
-  const byDay: Record<string, [string, number][]> = JSON.parse(document.getElementById("gh-days")?.textContent || "{}");
+  let byLang: Record<string, [string, number][]> = {};
+  let byDay: Record<string, [string, number][]> = {};
+  loadGhData(ghLink, (data) => {
+    ({ byLang, byDay } = data);
+    heat.append(heatCells(data.first, data.days));
+  });
   let stopDecode = () => {}, pending = 0;
   const stopTyping = () => { stopDecode(); clearTimeout(pending); };
   function decodeLines(out: HTMLElement, lines: Line[]) {

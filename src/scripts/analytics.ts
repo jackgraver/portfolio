@@ -86,8 +86,11 @@ const $ = (id: string) => document.getElementById(id);
 const fmt = (n: number) => n.toLocaleString("en-CA");
 
 /** Fetch and draw the public stats (once per page load; the Worker caches them for a minute). */
-export async function loadStats() {
-  if (loaded) return;
+let pending: Promise<void> | undefined;
+export function loadStats() {
+  return (pending ??= fillStats().finally(() => { if (!loaded) pending = undefined; }));
+}
+async function fillStats() {
   const status = $("stats-status");
   if (!ENDPOINT) { if (status) status.textContent = "Stats aren't connected yet."; return; }
   try {

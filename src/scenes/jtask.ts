@@ -16,9 +16,11 @@
 
 import { gsap } from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
-import { html, type SceneFactory } from "./types";
-import "./icons.css";
-import "./jtask.css";
+import { html, type SceneFactory, addStyles } from "./types";
+import iconsCss from "./icons.css?inline";
+import jtaskCss from "./jtask.css?inline";
+addStyles("icons", iconsCss);
+addStyles("jtask", jtaskCss);
 
 gsap.registerPlugin(DrawSVGPlugin);
 
