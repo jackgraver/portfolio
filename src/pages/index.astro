@@ -375,6 +375,9 @@ const sphereArt = Array.from({ length: SPHERE.rows }, (_, r) =>
   @media (max-width: 860px), (hover: none) {
     .proj { display: block; }
     .row .go { opacity: 1; }
+    .row.sel { padding-left: 0; }
+    /* The row toggles the stage; only this opens the project, so it gets a roomier hit area */
+    .row .go { padding: 0.6rem 0 0.6rem 0.8rem; margin: -0.6rem 0 -0.6rem -0.8rem; }
     .proj li .pstage { margin: 0 0 1.4rem; }
     .pstage:not(.on) { display: none; }
   }

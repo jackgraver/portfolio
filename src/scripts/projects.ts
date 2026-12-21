@@ -4,8 +4,9 @@
 // start, and hides shortly after the pointer leaves the row. On the way from a row to the stage (to
 // click its repo link) a safe triangle keeps it open and stops the rows crossed from taking over.
 // Clicking a row follows its link.
-// Narrow screens / touch: the stage opens under the tapped row. The first tap opens it, a second tap
-// follows the link.
+// Narrow screens / touch: tapping a row opens the stage under it, tapping it again closes it, and
+// tapping anywhere else closes it too. The project opens only from the row's "↗" link or the stage's
+// repo link. Keyboard Enter on a row still follows its link.
 // Scenes run only while the projects panel is on screen and the tab is visible; the animated ones
 // (and GSAP with them) load on first use, so the landing page doesn't pay for them.
 
@@ -39,6 +40,7 @@ const visible = () => !panel.inert && !document.hidden;
 
 let current: HTMLAnchorElement | null = null; // the row the stage shows (or last showed)
 let open = false;
+let pinned = false; // opened by a tap (narrow / touch): stays until tapped shut
 let scene: SceneHandle | null = null;
 let token = 0; // bumps on every mount/unmount, so a scene that finishes loading too late is dropped
 
@@ -67,13 +69,14 @@ const host: SceneHost = {
   lock(on) { locked = on; document.documentElement.classList.toggle("scene-lock", on); },
   finish() {
     const row = current;
+    const wasPinned = pinned;
     stage.classList.add("snap"); // no fade: the stage must be gone in the very frame the zoom ends
     hide(true);
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("snap")));
-    // Still resting on the row: open it again, as a fresh hover would, so the dive repeats forever
+    // Pinned, or still resting on the row: open it again, as a fresh hover would, so the dive repeats forever
     hoverTimer = window.setTimeout(() => {
       const under = document.elementFromPoint(pointer.x, pointer.y);
-      if (!open && row && under && row.contains(under)) show(row);
+      if (!open && row && (wasPinned || (under && row.contains(under)))) { show(row); pinned = wasPinned; }
     }, HOVER_DELAY);
   },
 };
@@ -120,6 +123,7 @@ function hide(now = false) {
   cancelAim();
   if (!open) return;
   open = false;
+  pinned = false;
   stage.classList.remove("on");
   current?.classList.remove("sel");
   // Let the fade-out finish before the scene goes away
@@ -128,7 +132,7 @@ function hide(now = false) {
   else setTimeout(() => { if (!open && id === token) unmount(); }, 200);
 }
 /** Hide after HIDE_DELAY, unless something keeps it open first. A pending hide isn't pushed back. */
-const hideSoon = () => { if (!hideTimer && !locked) hideTimer = window.setTimeout(hide, HIDE_DELAY); };
+const hideSoon = () => { if (!hideTimer && !locked && !pinned) hideTimer = window.setTimeout(hide, HIDE_DELAY); };
 const keep = () => { clearTimeout(hideTimer); hideTimer = 0; };
 
 // Safe triangle: from where the pointer last was on the open row to the stage's near edge. While the
@@ -183,12 +187,18 @@ rows.forEach((row) => {
     hoverTimer = window.setTimeout(() => show(row), HOVER_DELAY);
   });
   row.addEventListener("mouseleave", () => { if (!narrow.matches && !open) clearTimeout(hoverTimer); });
-  row.addEventListener("focus", () => { if (!locked) show(row); });
+  row.addEventListener("focus", () => { if (!locked && !pinned) show(row); });
   row.addEventListener("blur", (e) => { if (!locked && !stage.contains(e.relatedTarget as Node)) hideSoon(); });
-  // Touch / narrow: first tap opens the stage under the row, a second tap follows the link
   row.addEventListener("click", (e) => {
-    if (narrow.matches && !(open && row === current)) { e.preventDefault(); show(row); }
+    if (!narrow.matches || e.detail === 0 || (e.target as Element).closest(".go")) return; // desktop, keyboard, or the link itself
+    e.preventDefault();
+    if (open && row === current && pinned) hide();
+    else { show(row); pinned = true; }
   });
+});
+document.addEventListener("click", (e) => {
+  const t = e.target as Element;
+  if (pinned && !locked && !stage.contains(t) && !t.closest?.(".row[data-scene]")) hide();
 });
 // Leaving the window altogether
 document.documentElement.addEventListener("mouseleave", () => { if (!narrow.matches) { clearTimeout(hoverTimer); hideSoon(); } });
