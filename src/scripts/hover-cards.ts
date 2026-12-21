@@ -10,7 +10,8 @@
 import { decode, type Line } from "./decode";
 import { track as count } from "./analytics";
 
-const isTouch = () => matchMedia("(hover: none)").matches;
+const noHover = matchMedia("(hover: none)");
+const isTouch = () => noHover.matches;
 
 const GRACE_LEAVE = 250; // ms the card survives after the pointer leaves its trigger (time to cross the gap)
 const GRACE_CARD = 150; // ms after leaving the card itself
@@ -26,7 +27,9 @@ function follower(el: HTMLElement) {
     x += (tx - x) * 0.18;
     y += (ty - y) * 0.18;
     el.style.transform = `translate(${x}px, ${y}px)`;
-    raf = el.classList.contains("on") || Math.abs(tx - x) > 0.5 ? requestAnimationFrame(tick) : 0;
+    // move() restarts the loop, so it can stop once the card has caught up
+    if (Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5) raf = requestAnimationFrame(tick);
+    else { x = tx; y = ty; el.style.transform = `translate(${x}px, ${y}px)`; raf = 0; }
   };
   // Right of the pointer, or left of it when there's no room (so the card never lands under it).
   const target = (e: MouseEvent) => {
