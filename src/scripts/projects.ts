@@ -1,10 +1,10 @@
 // Projects panel: the row list and its preview stage (src/components/ProjectStage.astro).
 // Desktop: hovering or focusing a row previews it, clicking follows its link.
 // Mobile: tapping a row toggles its preview; only the row's "↗" or the stage's repo link opens it.
-// Scenes (and GSAP) load on first use, so the landing page doesn't pay for them.
+// Scenes (and GSAP) load once the panel opens, so the landing page doesn't pay for them.
 
 import { track } from "./analytics";
-import { SCENE_W, type SceneFactory, type SceneHandle, type SceneHost } from "../scenes/types";
+import { SCENE_W, picture, type SceneFactory, type SceneHandle, type SceneHost, type Shot } from "../scenes/types";
 
 const loaders: Record<string, () => Promise<{ default: SceneFactory }>> = {
   carousel: () => import("../scenes/carousel"),
@@ -46,6 +46,8 @@ function wipCard(row: HTMLAnchorElement): HTMLElement {
   return el;
 }
 
+const shots = (row: HTMLAnchorElement): Shot[] => JSON.parse(row.dataset.images ?? "[]");
+
 function unmount() {
   token++;
   scene?.destroy();
@@ -79,8 +81,7 @@ async function mount(row: HTMLAnchorElement) {
   if (!load) { root.append(wipCard(row)); return; }
   const { default: make } = await load();
   if (id !== token) return;
-  const images = (row.dataset.images ?? "").split(" ").filter(Boolean);
-  scene = make(root, { reduced: reduced.matches, title: row.dataset.title!, images, host });
+  scene = make(root, { reduced: reduced.matches, title: row.dataset.title!, images: shots(row), host });
   if (!visible()) scene.pause();
 }
 
@@ -213,15 +214,18 @@ function sync() {
   if (!visible()) scene?.pause();
   else scene?.play();
 }
-// Screenshots (the carousel scenes) load once the projects panel is on screen, in idle time, so a
-// first hover shows them at once without the landing page paying for them
+// Warmed in idle time once the panel is on screen, so a first hover is instant
 let preloaded = false;
+let warm: HTMLElement[] = []; // held so the loads aren't collected
 function preload() {
   if (preloaded || panel.inert) return;
   preloaded = true;
-  const urls = rows.flatMap((r) => (r.dataset.images ?? "").split(" ").filter(Boolean));
   const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
-  idle(() => urls.forEach((u) => { const i = new Image(); i.decoding = "async"; i.src = u; }));
+  idle(() => {
+    // Same <picture> markup as the carousel, so the browser picks the same format and width
+    warm = rows.flatMap(shots).map((s) => Object.assign(document.createElement("div"), { innerHTML: picture(s) }));
+    Object.values(loaders).forEach((load) => load().catch(() => {}));
+  });
 }
 preload();
 new MutationObserver(() => { if (panel.inert) hide(); else preload(); sync(); }).observe(panel, { attributes: true, attributeFilter: ["inert"] });

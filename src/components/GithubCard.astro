@@ -28,10 +28,6 @@ weeks.forEach((w, i) => {
   if (!prev || (prev.text !== MONTHS[m] && i - prev.col >= 3)) monthLabels.push({ col: i, text: MONTHS[m] });
 });
 
-const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
-const long = (iso: string) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
-const noun = (n: number) => (n === 1 ? "contribution" : "contributions");
-const cellText = (d: { count: number; date: string }) => `${d.count ? `${d.count} ${noun(d.count)}` : "No contributions"} · ${long(d.date)}`;
 const totalText = gh ? `${gh.total.toLocaleString("en-US")} contributions` : "";
 ---
 
@@ -40,13 +36,10 @@ const totalText = gh ? `${gh.total.toLocaleString("en-US")} contributions` : "";
     <div class="months" style={`--cols:${weeks.length}`}>
       {monthLabels.map((m) => <span style={`grid-column:${m.col + 1}`}>{m.text}</span>)}
     </div>
-    <div class="heat" style={`--cols:${weeks.length}`}>
-      {weeks.map((w) => w.map((d) => d
-        ? <i class:list={[`l${d.level}`]} data-d={d.date} data-n={d.count} data-t={cellText(d)}></i>
-        : <i class="blank"></i>))}
-    </div>
+    <div class="heat" style={`--cols:${weeks.length}`}></div>
     <div class="cap">
-      <strong id="gh-read" data-default={totalText}>{totalText}</strong>
+      <!-- Text set on first show: bold text here would fetch the bold font on every page load -->
+      <strong id="gh-read" data-default={totalText}></strong>
       <span class="legend">
         less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> more
       </span>
@@ -65,8 +58,6 @@ const totalText = gh ? `${gh.total.toLocaleString("en-US")} contributions` : "";
         <div class="lang-detail" id="gh-lang-detail" aria-live="off"></div>
       </div>
       <div class="day" id="gh-day" aria-live="off"></div>
-      <script is:inline type="application/json" id="gh-days" set:html={JSON.stringify(activity?.byDay ?? {})} />
-      <script is:inline type="application/json" id="gh-langs" set:html={JSON.stringify(Object.fromEntries(langs.map((l) => [l.name, l.repos])))} />
     </div>
     <div class="stats">
       <a class="stat go-gh" href={GH}>profile ↗</a>

@@ -7,8 +7,9 @@
 // pause() freezes everything and the loop is seamless.
 
 import { gsap } from "gsap";
-import { html, type SceneFactory } from "./types";
-import "./vpsm.css";
+import { html, type SceneFactory, addStyles } from "./types";
+import vpsmCss from "./vpsm.css?inline";
+addStyles("vpsm", vpsmCss);
 
 const LOOP = 17.8;
 const WIN = 31, DX = 4, RATE = 3; // sparkline: 32 points visible, 4px apart, 3 new points / s

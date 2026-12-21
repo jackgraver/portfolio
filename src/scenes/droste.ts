@@ -11,8 +11,9 @@
 // Narrow screens, touch and reduced motion get the copy alone, no zoom.
 
 import { gsap } from "gsap";
-import { SCENE_H, SCENE_W, html, type SceneFactory } from "./types";
-import "./droste.css";
+import { SCENE_H, SCENE_W, html, type SceneFactory, addStyles } from "./types";
+import drosteCss from "./droste.css?inline";
+addStyles("droste", drosteCss);
 
 const HOLD = 0.9; // seconds the copy sits in the stage before the dive
 const ZOOM = 1.5; // seconds the dive takes

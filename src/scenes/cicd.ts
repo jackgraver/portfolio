@@ -13,9 +13,11 @@
 
 import { gsap } from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
-import { html, type SceneFactory } from "./types";
-import "./icons.css";
-import "./cicd.css";
+import { html, type SceneFactory, addStyles } from "./types";
+import iconsCss from "./icons.css?inline";
+import cicdCss from "./cicd.css?inline";
+addStyles("icons", iconsCss);
+addStyles("cicd", cicdCss);
 
 gsap.registerPlugin(DrawSVGPlugin);
 
