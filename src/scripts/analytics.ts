@@ -113,15 +113,35 @@ export async function loadStats() {
     const spark = $("st-spark")!;
     const trendLabel = $("st-trend-label")!;
     const trendDefault = "Last 30 days";
-    spark.replaceChildren(...bars.map((b) => {
+    const els = bars.map((b) => {
       const el = document.createElement("i");
       el.style.setProperty("--h", String(b.views / max));
-      // Instant hover: the "Last 30 days" label becomes this bar's date (the native title tooltip is too slow)
-      const when = new Date(`${b.day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-      el.addEventListener("pointerenter", () => { trendLabel.textContent = `${when} · ${b.views} view${b.views === 1 ? "" : "s"}`; });
       return el;
-    }));
-    spark.onpointerleave = () => { trendLabel.textContent = trendDefault; };
+    });
+    spark.replaceChildren(...els);
+    // The bar under the pointer's x, so a finger can slide along the chart instead of hitting 8px bars
+    let active: HTMLElement | null = null;
+    const pick = (e: PointerEvent) => {
+      const r = spark.getBoundingClientRect();
+      const i = Math.min(bars.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * bars.length)));
+      const b = bars[i];
+      active?.classList.remove("on");
+      active = els[i];
+      active.classList.add("on");
+      const when = new Date(`${b.day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+      trendLabel.textContent = `${when} · ${b.views} view${b.views === 1 ? "" : "s"}`;
+    };
+    spark.onpointerdown = pick;
+    spark.onpointermove = pick;
+    // Touch keeps the last day shown after the finger lifts
+    spark.onpointerleave = (e) => {
+      if (e.pointerType !== "mouse") return;
+      active?.classList.remove("on");
+      active = null;
+      trendLabel.textContent = trendDefault;
+    };
+    // Keeps a scrub from also counting as a page swipe in index.astro
+    spark.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
 
     // Top three countries (the named ones: not "other" or unknown), as a short vertical list.
     const names = new Intl.DisplayNames(["en"], { type: "region" });
