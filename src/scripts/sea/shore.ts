@@ -11,15 +11,15 @@ const CRASH = 60; // flow speed, px/s, into the island's side that throws spray
 const WASH_TIME = 1.6; // s for foam to run up the beach and back
 
 // A breaker from the far wall of one side, toward the island; the wider side more often
-export function sendBreaker(w: World, a: number, delay = 0) {
+export function sendBreaker(w: World, a: number, delay = 0, big = false) {
   if (w.lidL < 0) return;
   const openL = w.lidL * w.cw, openR = w.W - (w.lidR + 1) * w.cw, side = Math.random() * (openL + openR) < openL ? -1 : 1;
-  w.breakers.push({ x: side < 0 ? -w.cw * 4 - delay : w.W + w.cw * 4 + delay, dir: -side, a });
+  w.breakers.push({ x: side < 0 ? -w.cw * 4 - delay : w.W + w.cw * 4 + delay, dir: -side, a, big });
 }
 
 // A swipe sends in a set of bigger ones
 export function sendSet(w: World) {
-  for (let k = 0; k < 3; k++) sendBreaker(w, between([1.6, 2.2]) * w.ch, k * w.cw * 14);
+  for (let k = 0; k < 3; k++) sendBreaker(w, between([1.6, 2.2]) * w.ch, k * w.cw * 14, true);
 }
 
 export function reset(w: World) {

@@ -2,12 +2,16 @@ import type { Pen } from "./pen";
 import type { Grid } from "./grid";
 import { between, clamp } from "./math";
 import { CREW, HULL, SAIL } from "./styles";
-import { addFoam, colAt, flowAt, slope, splash, surfaceY, type World } from "./world";
+import { addFoam, colAt, flowAt, slope, splash, surfaceY, swell, type World } from "./world";
 
-const BOAT = ["   |\\  ", "   |_\\ ", "\\______/"];
+// A one-cell sail on the mast, over a hull with a railing
+const BOAT = ["    |\\  ", "    |   ", "\\______/"];
+// Drawn over the same cells: the sail's foot, closing it, and the railing above the hull's floor
+const OVER = ["     _  ", "", " -+-+-+ "];
 const MID = (BOAT[2].length - 1) / 2;
 const DECK = [0.8, 6.2]; // the captain's walkable stretch, in boat columns
 const OVERBOARD = 0.8; // rad: a surface this steep under the boat throws the captain off
+const WASHED_OFF = 0.3; // chance each of a slide's big breakers throws the captain off
 
 const boatW = (w: World) => BOAT[2].length * w.cw, boatH = (w: World) => BOAT.length * w.ch;
 
@@ -38,23 +42,32 @@ export function update(w: World, dt: number) {
   if (hitsText(w, nx, surfaceY(w, nx)) && !hitsText(w, boat.x, surfaceY(w, boat.x))) { nx = boat.x; boat.vx *= -0.4; if (hard) startle(w); }
   boat.x = nx;
   boat.y += (surfaceY(w, boat.x) - boat.y) * Math.min(1, dt * 10);
-  boat.a += (clamp(Math.atan(-sl), -0.45, 0.45) - boat.a) * Math.min(1, dt * 6); // lists, never capsizes
+  // Lists with the water across the hull, breakers included; never capsizes
+  const tilt = sl + (swell(w, boat.x + half) - swell(w, boat.x - half)) / (2 * half);
+  boat.a += (clamp(Math.atan(-tilt), -0.45, 0.45) - boat.a) * Math.min(1, dt * 6);
   if (Math.abs(boat.a) > 0.35) startle(w);
   if (Math.abs(boat.vx) > 30 && (boat.nextWake -= dt) <= 0) {
     addFoam(w, boat.x - Math.sign(boat.vx) * (half + w.cw * 0.5), 1.2, true);
     boat.nextWake = 0.08;
   }
+  for (const b of w.breakers) {
+    if (!b.big || b.passed || Math.abs(b.x - boat.x) > half) continue;
+    b.passed = true;
+    if (w.skipper.state === "deck" && Math.random() < WASHED_OFF) throwOff(w, b.dir);
+  }
   captain(w, dt, sl);
+}
+
+function throwOff(w: World, dir: number) {
+  const { boat, skipper: s, cw, ch } = w;
+  Object.assign(s, { state: "air", x: boat.x + (s.pos - MID) * cw, y: boat.y - ch * 2, vx: boat.vx + dir * 160, vy: -260, mood: "" });
 }
 
 function captain(w: World, dt: number, sl: number) {
   const s = w.skipper, { boat, aim, cw, ch } = w;
   if ((s.moodT -= dt) <= 0) s.mood = "";
   if (s.state === "deck") {
-    if (Math.abs(Math.atan(-sl)) > OVERBOARD) { // thrown toward the low side
-      Object.assign(s, { state: "air", x: boat.x + (s.pos - MID) * cw, y: boat.y - ch * 2, vx: boat.vx - Math.sign(sl) * 160, vy: -260, mood: "" });
-      return;
-    }
+    if (Math.abs(Math.atan(-sl)) > OVERBOARD) return throwOff(w, -Math.sign(sl)); // toward the low side
     if (aim && !s.mood && Math.abs(aim.x - boat.x) < boatW(w) / 2 + ch && aim.y > boat.y - boatH(w) - ch && aim.y < boat.y + ch) { s.mood = "wave"; s.moodT = 1.6; }
     if (s.mood || (s.wait -= dt) > 0) return;
     const d = s.target - s.pos;
@@ -86,13 +99,14 @@ export function draw(w: World, pen: Pen) {
   ctx.translate(boat.x, boat.y + ch * 0.3); // hull sits a little under the waterline
   ctx.rotate(boat.a);
   for (let k = 0; k < BOAT.length; k++) {
-    const line = BOAT[k], reach = k === 0 && s.mood === "wave" ? 1.6 : 0.6; // waving arms cover the cells either side
-    for (let j = 0; j < line.length; j++) {
-      const g = line[j];
-      if (g === " ") continue;
-      if (onDeck && k < 2 && Math.abs(j - s.pos) < reach && (k === 1 || !ducked)) continue; // the captain stands in front
-      pen.draw(g, k < BOAT.length - 1 && g !== "|" ? SAIL : HULL, (j - MID) * cw, rowY(k));
-    }
+    const reach = k === 0 && s.mood === "wave" ? 1.6 : 0.6; // waving arms cover the cells either side
+    for (const line of [BOAT[k], OVER[k]])
+      for (let j = 0; j < line.length; j++) {
+        const g = line[j];
+        if (g === " ") continue;
+        if (onDeck && k < 2 && Math.abs(j - s.pos) < reach && (k === 1 || !ducked)) continue; // the captain stands in front
+        pen.draw(g, k === 0 && g !== "|" ? SAIL : HULL, (j - MID) * cw, rowY(k));
+      }
   }
   if (onDeck) {
     const x = (s.pos - MID) * cw;

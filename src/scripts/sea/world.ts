@@ -6,7 +6,7 @@ export type Bubble = { x: number; y: number; v: number; ph: number };
 export type Foam = { x: number; life: number; max: number; wake: boolean };
 export type Spray = { x: number; y: number; vx: number; vy: number };
 // A breaker is drawn on top of the simulated surface: a crest `a` px tall at x, travelling dir
-export type Breaker = { x: number; dir: number; a: number };
+export type Breaker = { x: number; dir: number; a: number; big: boolean; passed?: boolean }; // big: from a slide's set
 // Foam running up the island's end and back: from edge x, inward dir, reach in px
 export type Wash = { x: number; dir: number; reach: number; t: number };
 export type Nut = { state: "palm" | "fall" | "roll" | "float" | "sink" | "sand"; x: number; y: number; vx: number; vy: number; t: number };
@@ -30,7 +30,7 @@ const FOAM_MAX = 300;
 
 export type World = ReturnType<typeof createWorld>;
 
-// Everything the tank knows, shared by its parts. Panel coordinates are CSS px from the landing panel's
+// Everything the seascape knows, shared by its parts. Panel coordinates are CSS px from the landing panel's
 // top left; columns are the grid's.
 export function createWorld() {
   return {

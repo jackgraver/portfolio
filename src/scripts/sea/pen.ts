@@ -1,6 +1,6 @@
 import type { Style } from "./styles";
 
-// Draws glyphs in the tank's styles, setting the canvas state only when the style changes
+// Draws glyphs in the seascape's styles, setting the canvas state only when the style changes
 export class Pen {
   private current = -1;
 

@@ -1,4 +1,4 @@
-// Landing-page background: an ASCII fish tank seen from the side, drawn on a canvas behind the intro, with a
+// Landing-page background: an ASCII seascape seen from the side, drawn on a canvas behind the intro, with a
 // boat and its captain on top and fish, bubbles and seaweed below. The panel's own slides and the pointer move
 // the water. The intro's text is an island. Where there's room beside it, sea level is the top of the name
 // and the text block is a wall the water can't cross: breakers roll in and wash up its ends, a swipe sends
@@ -28,7 +28,7 @@ if (home && mainScreen && intro) start(home, mainScreen, intro);
 
 function start(home: HTMLElement, mainScreen: HTMLElement, intro: HTMLElement) {
   const canvas = document.createElement("canvas");
-  canvas.className = "tank";
+  canvas.className = "sea";
   canvas.setAttribute("aria-hidden", "true");
   home.prepend(canvas);
   const ctx = canvas.getContext("2d")!;
@@ -99,7 +99,8 @@ function start(home: HTMLElement, mainScreen: HTMLElement, intro: HTMLElement) {
   // is on screen: the landing panel or the whole main screen going inert means a slide away has started,
   // and the water keeps moving until the slide is over.
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const off = () => document.documentElement.dataset.tank === "off"; // switched off in the footer
+  const narrow = matchMedia("(max-width: 720px)"); // phones get no seascape (index.astro)
+  const off = () => document.documentElement.dataset.sea === "off" || narrow.matches; // or switched off in the footer
   let timer = 0, nextAt = 0, prev = 0, graceUntil = 0;
   let px = 0, py = 0, vx = 0, vy = 0, ax = 0, ay = 0; // the panel's on-screen motion
   const onScreen = () => (!home.inert && !mainScreen.inert) || performance.now() < graceUntil;
@@ -154,7 +155,7 @@ function start(home: HTMLElement, mainScreen: HTMLElement, intro: HTMLElement) {
   const ro = new ResizeObserver(relayout);
   ro.observe(home); ro.observe(intro);
   document.fonts?.ready.then(relayout);
-  new MutationObserver(() => { relayout(); update(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tank"] });
+  new MutationObserver(() => { relayout(); update(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-sea"] });
   const slide = new MutationObserver(() => {
     graceUntil = performance.now() + SLIDE_GRACE;
     fish.scatter(w);
@@ -165,5 +166,6 @@ function start(home: HTMLElement, mainScreen: HTMLElement, intro: HTMLElement) {
   slide.observe(mainScreen, { attributes: true, attributeFilter: ["inert"] });
   document.addEventListener("visibilitychange", update);
   reduced.addEventListener("change", update);
+  narrow.addEventListener("change", () => { relayout(); update(); });
   update();
 }

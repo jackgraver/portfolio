@@ -3,8 +3,8 @@ import { clamp, hash3, lerp, vnoise } from "./math";
 import { CLOUD_1 } from "./styles";
 import type { Cloud, World } from "./world";
 
-// The tank's own weather: how cloudy it is changes by the hour, the same for every visitor. Clouds are
-// placed by the clock, not by how long the tank has run, so a refresh or a return to the tab shows them
+// The seascape's own weather: how cloudy it is changes by the hour, the same for every visitor. Clouds are
+// placed by the clock, not by how long the seascape has run, so a refresh or a return to the tab shows them
 // where they'd be by now. A change of hour mid-visit thins the old clouds out as the new ones fill in.
 
 const HOUR = 3600e3;

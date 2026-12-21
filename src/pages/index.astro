@@ -71,7 +71,7 @@ const ROLE = [
           saved === "light" || saved === "dark"
             ? saved
             : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        if (localStorage.getItem("tank") === "off") document.documentElement.dataset.tank = "off";
+        if (localStorage.getItem("sea") === "off") document.documentElement.dataset.sea = "off";
       } catch {}
       // Reload on the projects side: start there, with no slide animation, before first paint.
       if (location.hash === "#projects") document.documentElement.classList.add("start-projects");
@@ -182,7 +182,7 @@ const ROLE = [
   :root {
     --bg: #f1ead8;
     --water: #2a6f97;
-    --water-a: 28%; /* the tank's glyph opacity: light needs more than dark to read */
+    --water-a: 28%; /* the seascape's glyph opacity: light needs more than dark to read */
     --fish: hsl(313 54.9% 64.3%); /* the GitHub card's heatmap pink */
     --plant: #4f8a5b;
     --foam: #fff;
@@ -233,10 +233,11 @@ const ROLE = [
   .label { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); margin: 0 0 1.2rem; }
 
   /* Landing */
-  /* The ASCII fish tank (scripts/tank/) draws on a canvas under the intro */
+  /* The ASCII seascape (scripts/sea/) draws on a canvas under the intro */
   .intro { position: relative; z-index: 1; }
-  .tank { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-  :root[data-tank="off"] .tank { display: none; }
+  .sea { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  :root[data-sea="off"] .sea { display: none; }
+  @media (max-width: 720px) { .sea { display: none; } } /* no seascape on phones: too little room */
   #home { overflow-x: clip; display: grid; place-items: center start; padding: 0 clamp(24px, 8vw, 140px); }
   .hero-name { --s: clamp(3.5rem, 10vw, 8rem); position: relative; display: inline-block; margin-bottom: 2.4rem; }
   h1 { font-family: var(--serif); font-weight: 400; font-size: var(--s); line-height: 0.95; margin: 0; letter-spacing: -0.02em; }
@@ -517,15 +518,17 @@ const ROLE = [
   );
   syncToggles();
 
-  // Fish tank, with its off switch in the footer notice, remembered across visits. Loaded on its own, and
-  // not at all while it's off; once loaded it stops and starts itself as the switch changes.
-  const loadTank = () => import("../scripts/tank/index");
-  if (document.documentElement.dataset.tank !== "off") loadTank();
-  document.getElementById("tank-toggle")?.addEventListener("click", () => {
-    const root = document.documentElement, off = root.dataset.tank !== "off";
-    off ? (root.dataset.tank = "off") : delete root.dataset.tank;
-    try { off ? localStorage.setItem("tank", "off") : localStorage.removeItem("tank"); } catch {}
-    if (!off) loadTank();
+  // The seascape, with its off switch in the footer notice, remembered across visits. Loaded on its own, and
+  // not at all while it's off or on a phone-sized screen; once loaded it stops and starts itself.
+  const narrow = matchMedia("(max-width: 720px)");
+  const loadSea = () => { if (!narrow.matches && document.documentElement.dataset.sea !== "off") import("../scripts/sea/index"); };
+  loadSea();
+  narrow.addEventListener("change", loadSea);
+  document.getElementById("sea-toggle")?.addEventListener("click", () => {
+    const root = document.documentElement, off = root.dataset.sea !== "off";
+    off ? (root.dataset.sea = "off") : delete root.dataset.sea;
+    try { off ? localStorage.setItem("sea", "off") : localStorage.removeItem("sea"); } catch {}
+    loadSea();
   });
 
   // Copy email

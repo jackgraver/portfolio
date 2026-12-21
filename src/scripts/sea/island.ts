@@ -3,10 +3,25 @@ import { clamp } from "./math";
 import { FROND, HULL, TRUNK } from "./styles";
 import { colAt, flowAt, isIsland, splash, surfaceY, type Nut, type World } from "./world";
 
-// A palm on the name; a big crash knocks its coconuts off to roll off the name, fall in, float and sink
-const PALM = ["   .-'-'-.   ", " .'  \\|/  '. ", "/   .'|'.   \\", "     o)o     ", "      (      ", "     _)_     "];
-const PALM_MID = 6; // the trunk's column
-const NUTS = [[3, 5], [3, 7]]; // the coconuts' row and column in PALM
+// A windswept palm on the name; a big crash knocks its coconuts off to roll off the name, fall in, float
+// and sink
+const PALM = [
+  "  _.--.__    ",
+  " /.-'|'--.\\  ",
+  " '  o)o    ' ",
+  "     (       ",
+  "    _)_      ",
+];
+// Each cell's colour: f frond, t trunk, n coconut or sand
+const PALM_STYLE = [
+  "  fffffff    ",
+  " fffftfffff  ",
+  " f  ntn    f ",
+  "     t       ",
+  "    ntn      ",
+];
+const PALM_MID = 5; // the trunk's column
+const NUTS = [[2, 4], [2, 6]]; // the coconuts' row and column in PALM
 const FLOAT_TIME = 18, REGROW = 40; // s
 
 const palmCell = (w: World, r: number, c: number) => ({ x: w.island.x + (c - PALM_MID) * w.cw, y: w.island.y - (PALM.length - r - 0.5) * w.ch });
@@ -54,7 +69,7 @@ export function draw(w: World, pen: Pen, density: Float32Array) {
       const g = line[j];
       if (g === " ") continue;
       if (g === "o" && w.nuts[NUTS.findIndex(([r, c]) => r === k && c === j)]?.state !== "palm") continue;
-      const style = k < 3 ? FROND : g === "o" || g === "_" ? HULL : TRUNK;
+      const style = { f: FROND, t: TRUNK }[PALM_STYLE[k][j]] ?? HULL;
       const p = palmCell(w, k, j);
       pen.draw(g, style, p.x + dx, p.y);
     }

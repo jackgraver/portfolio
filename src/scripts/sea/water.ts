@@ -50,7 +50,7 @@ export function drops(w: World, dt: number) {
   if (w.aim && (w.nextDrop -= dt) <= 0) { splash(w, w.aim.x, -18); w.nextDrop = 5 + Math.random() * 4; }
 }
 
-// The panel sliding: the water is thrown the way it moves. Up/down is a bounce, heaping mid-tank.
+// The panel sliding: the water is thrown the way it moves. Up/down is a bounce, heaping mid-sea.
 export function shake(w: World, ax: number, ay: number, dt: number) {
   for (let i = 1; i < w.cols; i++) w.u[i] += (ax + ay * 0.6 * Math.sin((2 * Math.PI * i) / w.cols)) * dt * THROW * w.force;
 }

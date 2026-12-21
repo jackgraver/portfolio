@@ -1,20 +1,19 @@
 ---
-// Footer notices, pinned to the bottom-left of the main screen over both panels: the fish tank's off
-// switch (its script is in index.astro) and the analytics (src/scripts/analytics.ts), which the script
-// hides when analytics isn't configured.
+// Footer notices, pinned to the bottom-left of the main screen over both panels: the seascape's off
+// switch (its script is in index.astro; phones have no seascape) and the analytics
+// (src/scripts/analytics.ts), which the script hides when analytics isn't configured.
 ---
 
 <footer class="notice">
-  <div class="line">
+  <div class="line sea-line">
     <svg class="i" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
       <ellipse cx="6.6" cy="8" rx="4.6" ry="3.2" fill="none" stroke="currentColor" stroke-width="1.2"></ellipse>
       <path d="M11.2 8 14.8 5v6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"></path>
       <circle cx="4.6" cy="7.3" r="0.75" fill="currentColor"></circle>
     </svg>
     <span class="msg">
-      <span class="long">Background animation: an ASCII fish tank. Why the tank? For fun :)</span>
-      <span class="short">Fish tank, for fun :)</span>
-      <span class="acts"><button type="button" id="tank-toggle"><span class="tank-on">[Turn off]</span><span class="tank-off">[Turn on]</span></button></span>
+      Background animation: an ASCII seascape. Why the seascape? For fun :)
+      <span class="acts"><button type="button" id="sea-toggle"><span class="sea-on">[Turn off]</span><span class="sea-off">[Turn on]</span></button></span>
     </span>
   </div>
   <div class="line" id="notice">
@@ -43,8 +42,8 @@
   }
   .line { display: flex; gap: 7px; align-items: center; }
   .line[hidden] { display: none; }
-  .tank-off, :global(:root[data-tank="off"]) .tank-on { display: none; }
-  :global(:root[data-tank="off"]) .tank-off { display: inline; }
+  .sea-off, :global(:root[data-sea="off"]) .sea-on { display: none; }
+  :global(:root[data-sea="off"]) .sea-off { display: inline; }
   .i { flex: none; }
   .short { display: none; }
   .acts { margin-left: 0.5em; }
@@ -55,7 +54,7 @@
   #opt-out[aria-pressed="true"] { color: var(--ok); }
   @media (max-width: 720px) {
     .notice { font-size: 9px; padding-right: 20px; }
-    .long { display: none; }
+    .long, .sea-line { display: none; }
     .short { display: inline; }
   }
 </style>
